@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPEN Banking Cockpit</title>
+<meta name="claude:search" content="A clickable prototype of a connected-banking cockpit inside an ERP, running on mock APIs with synthetic data. Users view 50 bank account balances, approve bulk vendor payments, track payment status and auto-reconcile bank statements, with a live log of API calls and ISO 20022 messages. Looks like an enterprise Fiori-style business app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shipped enterprise app, calm and exact
+   IDEA an SAP Fiori launchpad app a treasury user would actually open
+   PICTURE the working cockpit itself: tables, batches, statements, plus a live message log
+   COLOUR white shell, ink #1d2d3e, OPEN blue #0a6ed1, status green/amber/red
+   TYPE IBM Plex Sans + IBM Plex Mono for messages
+   LAYOUT shell bar, tabs, main pane + log column on wide screens; stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f7,#12171c);--panel:light-dark(#ffffff,#1b232b);--ink:light-dark(#1d2d3e,#e8edf2);--quiet:light-dark(#556b82,#9aabbd);--line:light-dark(#d9dee4,#2c3946);--accent:light-dark(#0a6ed1,#4db1ff);--accent-soft:light-dark(#e8f2fd,#13304a);--good:light-dark(#107e3e,#5dc97f);--good-soft:light-dark(#e6f4ea,#14301e);--warn:light-dark(#b45309,#f0a54a);--warn-soft:light-dark(#fdf1e3,#3a2a14);--bad:light-dark(#bb0000,#ff6b6b);--bad-soft:light-dark(#fdeaea,#3d1818);--shell:light-dark(#1d2d3e,#0b1015)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px;min-height:40px}
+button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:40px}
+.mono,pre,code{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.scroll{overflow-x:auto}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.c-good{background:var(--good-soft);color:var(--good)}.c-warn{background:var(--warn-soft);color:var(--warn)}.c-bad{background:var(--bad-soft);color:var(--bad)}.c-info{background:var(--accent-soft);color:var(--accent)}.c-q{background:var(--bg);color:var(--quiet);border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.shell{background:var(--shell);color:#fff;padding:10px max(16px,2.5vw);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.shell b{font-size:16px}.shell .sys{color:#b8c6d4;font-size:13.5px}
+.proto{margin-left:auto;background:#f0a54a;color:#1d2d3e;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px}
+.head{background:var(--panel);border-bottom:1px solid var(--line);padding:16px max(16px,2.5vw) 0}
+.head h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.01em}
+.head p{margin:4px 0 12px;color:var(--quiet);max-width:80ch}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;padding:10px 14px;color:var(--quiet);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a[aria-current=page]{color:var(--accent);border-color:var(--accent)}
+.tabs .badge[hidden]{display:none}
+.tabs .badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--accent);color:#fff;font-size:12px;text-align:center}
+</style>
+<div class="shell"><b>SAP S/4HANA</b><span class="sys">Finance · Company codes 1000, 2000, 3000</span><span class="proto">Prototype · mock APIs · synthetic data</span></div>
+<header class="head">
+  <h1>OPEN Banking Cockpit</h1>
+  <p>Balances, payments, status and reconciliation for 50 accounts, without leaving SAP. Every action below calls a simulated OPEN API; the message log shows each call and the ISO 20022 message SAP receives.</p>
+  <nav class="tabs" id="tabs">
+    <a href="#accounts">Accounts and balances</a>
+    <a href="#payments">Vendor payments</a>
+    <a href="#tracker">Payment tracker<span class="badge" id="trkBadge" hidden>0</span></a>
+    <a href="#reconcile">Statements and reconciliation</a>
+  </nav>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px max(16px,2.5vw) 32px;max-width:1500px;margin:0 auto}
+@media(min-width:1150px){.wrap{grid-template-columns:minmax(0,1fr) 400px}.log{position:sticky;top:12px;max-height:calc(100vh - 24px)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{margin:0 0 4px;font-size:19px}.card .sub{margin:0 0 12px;color:var(--quiet);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .v{font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.01em;white-space:nowrap}.kpi .l{color:var(--quiet);font-size:13.5px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;color:var(--quiet);font-weight:600;font-size:13px;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.sel td{background:var(--accent-soft)}
+.view{display:none}.view.on{display:block}
+.banks{display:grid;gap:14px;margin:12px 0 0}
+.brow{display:grid;grid-template-columns:104px minmax(0,1fr) 72px;gap:10px;align-items:center;font-size:13.5px}
+.btrack{height:18px;background:var(--bg);border-radius:4px;overflow:hidden}.bfill{height:100%;background:var(--accent);border-radius:4px}
+.split{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.split.two{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+pre.msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px;line-height:1.45;max-height:300px;overflow:auto;white-space:pre;margin:8px 0 0}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.step{font-size:12.5px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);color:var(--quiet);white-space:nowrap}.step.done{background:var(--good-soft);color:var(--good);border-color:transparent}.step.now{background:var(--accent-soft);color:var(--accent);border-color:transparent}.step.err{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.note{font-size:13.5px;color:var(--quiet);margin:8px 0 0}
+.empty{padding:24px;text-align:center;color:var(--quiet)}
+</style>
+<div class="wrap">
+<main>
+
+<section class="view" id="v-accounts">
+  <div class="kpis" id="accKpis"></div>
+  <div class="split two">
+    <div class="card">
+      <h2>Balance by bank</h2>
+      <p class="sub">₹ crore, all company codes, excluding accounts with an expired link</p>
+      <div class="banks" id="bankBars"></div>
+    </div>
+    <div class="card">
+      <h2>Bank link health</h2>
+      <p class="sub">OPEN bank tokens expire per bank (IDFC 30 min, AXIS 1 month, SBI 1 year, per OPEN docs). Expired links stop data until re-linked.</p>
+      <div id="linkHealth"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+      <h2>All 50 accounts</h2>
+      <p class="sub">SAP house bank accounts mapped to OPEN linked accounts. Balances refresh into SAP Cash Management as camt.052.</p>
+      <div class="bar">
+        <input id="accSearch" type="search" placeholder="Search account, house bank" aria-label="Search accounts" style="flex:1 1 180px">
+        <select id="accBank" aria-label="Filter by bank"></select>
+        <select id="accCc" aria-label="Filter by company code"><option value="">All company codes</option><option>1000</option><option>2000</option><option>3000</option></select>
+        <button class="pri" id="btnRefresh">Refresh all balances</button>
+      </div>
+      <div class="scroll"><table><thead><tr><th>Bank</th><th>SAP house bank / acct ID</th><th>CoCd</th><th>Type</th><th>Account</th><th class="num">Balance (₹)</th><th>As of</th><th>Bank link</th></tr></thead><tbody id="accRows"></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="v-payments">
+  <div class="card">
+    <h2>Due vendor items</h2>
+    <p class="sub">Simulates the SAP payment run proposal. Select items for a bulk run, or pay one urgently. SAP generates one pain.001 for every bank; BCM approval is required before anything reaches OPEN.</p>
+    <div class="bar">
+      <button id="selAll">Select all</button>
+      <button class="pri" id="btnRun" disabled>Create payment run</button>
+      <span class="note" id="selInfo" style="margin:0">Nothing selected</span>
+    </div>
+    <div class="scroll"><table><thead><tr><th></th><th>Vendor</th><th>Invoice</th><th>Due</th><th>Paying account</th><th>Rail</th><th class="num">Amount (₹)</th><th></th></tr></thead><tbody id="dueRows"></tbody></table></div>
+    <p class="note">Rail rule (registry, configurable): RTGS for ₹2,00,000 or more; IMPS for urgent single payments up to ₹5,00,000; NEFT otherwise. Vendor "Sunrise Packaging" has a wrong account number on file, so the bank will reject it.</p>
+  </div>
+  <div class="card" id="approvalCard" style="margin-top:16px" hidden>
+    <h2 id="apTitle">BCM batch awaiting approval</h2>
+    <p class="sub" id="apSub"></p>
+    <div class="steps" id="apSteps"></div>
+    <div class="bar"><button class="pri" id="btnApprove">Approve as R. Mehta (Treasury approver, sample)</button><button id="btnReject">Reject batch</button></div>
+    <details><summary>pain.001 generated by SAP Payment Medium Workbench</summary><pre class="msg mono" id="apXml"></pre></details>
+  </div>
+</section>
+
+<section class="view" id="v-tracker">
+  <div class="card">
+    <h2>Payment batches</h2>
+    <p class="sub">BCM batch status, updated by pain.002 messages the connector builds from OPEN webhooks. Out-of-order events are dropped, because BCM never moves a status backwards.</p>
+    <div id="batches"></div>
+  </div>
+</section>
+
+<section class="view" id="v-reconcile">
+  <div class="card">
+    <h2>Fetch statement and reconcile</h2>
+    <p class="sub">OPEN statement → camt.053 → SAP electronic bank statement import → interpretation algorithms → automatic clearing. Exceptions go to Reprocess Bank Statement Items.</p>
+    <div class="bar">
+      <select id="stAcct" aria-label="Account" style="flex:1 1 260px"></select>
+      <button class="pri" id="btnFetch">Fetch statement from OPEN</button>
+      <button id="btnImport" disabled>Import to SAP and auto-match</button>
+    </div>
+    <div id="stChecks"></div>
+    <div class="kpis" id="recKpis" style="margin-top:12px"></div>
+    <div class="scroll"><table><thead><tr><th>Booked</th><th>Bank narration</th><th>References (from OPEN)</th><th class="num">Amount (₹)</th><th>SAP result</th></tr></thead><tbody id="stRows"><tr><td colspan="5" class="empty">Choose an account and fetch its statement. The main HDFC account holds yesterday's sample payment run plus any payments you send.</td></tr></tbody></table></div>
+    <details style="margin-top:10px"><summary>camt.053 delivered to SAP</summary><pre class="msg mono" id="stXml">Not fetched yet</pre></details>
+  </div>
+</section>
+</main>
+
+<style>
+.log{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.log h2{margin:0;font-size:17px;padding:12px 14px 4px}.log .sub{margin:0;padding:0 14px 10px;color:var(--quiet);font-size:13px;border-bottom:1px solid var(--line)}
+#logList{overflow:auto;flex:1;min-height:200px;max-height:70vh}
+.ev{padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.ev .t{color:var(--quiet);font-size:12px;font-variant-numeric:tabular-nums}
+.ev .dir{font-weight:600;font-size:12px;padding:1px 7px;border-radius:5px;margin-right:6px;white-space:nowrap}
+.d-sap{background:var(--accent-soft);color:var(--accent)}.d-open{background:var(--good-soft);color:var(--good)}.d-hook{background:var(--warn-soft);color:var(--warn)}.d-err{background:var(--bad-soft);color:var(--bad)}
+.ev summary{cursor:pointer}.ev pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--bg);padding:8px;border-radius:6px;margin:6px 0 0;max-height:240px;overflow:auto}
+</style>
+<aside class="log" aria-label="API and message log">
+  <h2>API and message log</h2>
+  <p class="sub">Simulated traffic: SAP ⇄ OPEN Bank Connector ⇄ OPEN APIs. Newest first.</p>
+  <div id="logList"></div>
+</aside>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seed = 20261209;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const inr = n => new Intl.NumberFormat('en-IN', {maximumFractionDigits: 2, minimumFractionDigits: 2}).format(n);
+const cr = n => (n / 1e7).toLocaleString('en-IN', {maximumFractionDigits: 1, minimumFractionDigits: 1});
+const pad = (n, l) => String(n).padStart(l, '0');
+const now = () => new Date();
+const hhmm = d => pad(d.getHours(), 2) + ':' + pad(d.getMinutes(), 2) + ':' + pad(d.getSeconds(), 2);
+const today = () => { const d = now(); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const utr = b => b + pad(Math.floor(rnd() * 1e9), 12);
+
+/* ---------- synthetic master data ---------- */
+const BANKS = [
+  {code: 'HDFC', n: 12, ifsc: 'HDFC0000060', link: 'digital', ttl: 'n/a'},
+  {code: 'ICICI', n: 10, ifsc: 'ICIC0000104', link: 'digital', ttl: 'n/a'},
+  {code: 'AXIS', n: 9, ifsc: 'UTIB0000004', link: 'digital', ttl: '1 month'},
+  {code: 'SBI', n: 8, ifsc: 'SBIN0000300', link: 'offline form', ttl: '1 year'},
+  {code: 'KOTAK', n: 6, ifsc: 'KKBK0000958', link: 'digital', ttl: 'n/a'},
+  {code: 'IDFC', n: 5, ifsc: 'IDFB0080151', link: 'digital', ttl: '30 min'}
+];
+const TYPES = ['Current', 'Current', 'Collection', 'Cash credit', 'Escrow'];
+const accounts = [];
+BANKS.forEach(b => {
+  for (let i = 1; i <= b.n; i++) {
+    const cc = ['1000', '2000', '3000'][(i - 1) % 3];
+    const type = i === 1 ? 'Current' : TYPES[Math.floor(rnd() * TYPES.length)];
+    let link = {s: 'ok', txt: 'Active'};
+    if (b.code === 'AXIS') link = {s: 'ok', txt: 'Expires in ' + (3 + Math.floor(rnd() * 26)) + ' days'};
+    if (b.code === 'SBI') link = {s: 'ok', txt: 'Expires in ' + (40 + Math.floor(rnd() * 300)) + ' days'};
+    if (b.code === 'IDFC') link = {s: 'warn', txt: 'Session token, auto-renew'};
+    accounts.push({
+      id: 'acc_' + b.code.toLowerCase() + pad(i, 2), bank: b.code, cc,
+      hb: b.code.slice(0, 4) + (i <= 9 ? i : 'X' + (i - 9)), hba: 'HB' + pad(i, 2),
+      type, no: 'XXXX' + pad(Math.floor(rnd() * 9999), 4),
+      bal: Math.round((i === 1 && b.code === 'HDFC' ? 48e7 : (0.2 + rnd() * 60) * 1e7) * 100) / 100,
+      asOf: null, link
+    });
+  }
+});
+accounts.find(a => a.id === 'acc_axis07').link = {s: 'bad', txt: 'Expired, re-link needed'};
+const MAIN = accounts.find(a => a.id === 'acc_hdfc01');
+
+const VENDORS = [
+  ['Shree Ganesh Steel Pvt Ltd', 'HDFC0001234', '50200011223344', 845000, 'INV/2611/0871'],
+  ['Mahalaxmi Logistics', 'ICIC0002211', '004501556677', 126500, 'ML-4471'],
+  ['Deccan Polymers Ltd', 'UTIB0000123', '917020045566778', 2350000, 'DPL/24-25/1182'],
+  ['Sunrise Packaging', 'SBIN0004455', '30011223344', 64200, 'SP-9921'],
+  ['Kaveri Electricals', 'KKBK0000431', '7411002233', 312750, 'KE/1129'],
+  ['Nandi Facility Services', 'HDFC0000412', '50100334455667', 98400, 'NFS-NOV-26'],
+  ['Konkan Agro Foods', 'IDFB0080202', '10045566778', 455000, 'KAF/882'],
+  ['Pioneer IT Solutions', 'ICIC0000555', '000405112233', 187900, 'PITS-3310']
+];
+const dueItems = VENDORS.map((v, i) => ({
+  key: 'D' + i, vendor: v[0], ifsc: v[1], acct: v[2], amt: v[3], inv: v[4],
+  vno: '1000' + pad(4100 + i * 7, 4), due: i < 5 ? 'Today' : 'Tomorrow',
+  badAcct: v[0] === 'Sunrise Packaging', paid: false, sel: false
+}));
+const railFor = (amt, urgent) => urgent && amt <= 500000 ? 'IMPS' : amt >= 200000 ? 'RTGS' : 'NEFT';
+
+const AR = [
+  {doc: '9000000451', cust: 'Bharat Retail Ltd', amt: 1240000, open: true},
+  {doc: '9000000467', cust: 'Coastal Traders', amt: 386400, open: true},
+  {doc: '9000000473', cust: 'Metro Hypermart', amt: 715000, open: true}
+];
+
+let payDoc = 1500000200, batchNo = 1, msgNo = 1;
+const batches = [];
+const transfers = {}; // OPEN-side state keyed by idempotency key
+const stmtLines = []; // executed debits on MAIN for the statement
+
+/* ---------- log ---------- */
+const DIRS = {sap: ['d-sap', 'SAP → Connector'], out: ['d-open', 'Connector → OPEN'], hook: ['d-hook', 'OPEN → Connector'], back: ['d-sap', 'Connector → SAP'], err: ['d-err', 'Connector'], in: ['d-open', 'OPEN → Connector']};
+function log(dir, title, payload) {
+  const d = DIRS[dir];
+  const el = document.createElement('div');
+  el.className = 'ev';
+  const body = payload == null ? '' : typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
+  el.innerHTML = `<div class="t">${hhmm(now())}</div><div><span class="dir ${d[0]}">${esc(d[1])}</span>${esc(title)}</div>` + (body ? `<details><summary>Payload</summary><pre class="mono">${esc(body)}</pre></details>` : '');
+  $('#logList').prepend(el);
+}
+
+/* ---------- mock OPEN API ---------- */
+async function api(method, path, body, headers) {
+  log('out', method + ' ' + path, Object.assign({}, headers ? {headers} : {}, body ? {body} : {}));
+  await sleep(250 + rnd() * 450);
+  let res;
+  if (path.endsWith('/balance')) {
+    const a = accounts.find(x => path.includes(x.id));
+    if (a.link.s === 'bad') { res = {status: 'error', code: 'ACCOUNT_LINK_EXPIRED', message: 'Bank token expired. Re-link the account.'}; log('err', '401 ACCOUNT_LINK_EXPIRED for ' + a.id, res); return res; }
+    a.bal = Math.round((a.bal * (0.985 + rnd() * 0.03)) * 100) / 100;
+    res = {status: 'success', data: {account_id: a.id, available_balance: a.bal, currency: 'INR', as_of: now().toISOString()}};
+  } else if (path === '/v1/fund-transfers/bulk') {
+    const k = headers['Idempotency-Key'];
+    if (transfers[k]) { res = {status: 'success', replayed: true, data: {bulk_id: transfers[k].bulk_id, status: transfers[k].status}}; log('in', 'Idempotency-Key already seen: returned original bulk, no new transfers', res); return res; }
+    transfers[k] = {bulk_id: 'blk_' + Math.floor(rnd() * 1e8), status: 'CREATED'};
+    res = {status: 'success', data: {bulk_id: transfers[k].bulk_id, status: 'CREATED', count: body.transfers.length}};
+  } else if (path.endsWith('/submit')) {
+    res = {status: 'success', data: {status: 'ACCEPTED'}};
+  } else if (path === '/v1/statements') {
+    res = {status: 'success', data: buildStatement(body.account_id)};
+  } else res = {status: 'success'};
+  log('in', '200 ' + method + ' ' + path, res);
+  return res;
+}
+
+/* ---------- ISO 20022 builders (simplified) ---------- */
+function pain001(b) {
+  const tx = b.items.map(i => `      <CdtTrfTxInf>
+        <PmtId><EndToEndId>${i.e2e}</EndToEndId></PmtId>
+        <PmtTpInf><LclInstrm><Prtry>${i.rail}</Prtry></LclInstrm></PmtTpInf>
+        <Amt><InstdAmt Ccy="INR">${i.amt.toFixed(2)}</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><ClrSysMmbId><MmbId>${esc(i.ifsc)}</MmbId></ClrSysMmbId></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>${esc(i.vendor)}</Nm></Cdtr>
+        <CdtrAcct><Id><Othr><Id>${esc(i.acct)}</Id></Othr></Id></CdtrAcct>
+        <RmtInf><Ustrd>${esc(i.inv)}</Ustrd></RmtInf>
+      </CdtTrfTxInf>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.03">
+  <CstmrCdtTrfInitn>
+    <GrpHdr><MsgId>${b.msgId}</MsgId><CreDtTm>${b.created}</CreDtTm><NbOfTxs>${b.items.length}</NbOfTxs><CtrlSum>${b.total.toFixed(2)}</CtrlSum></GrpHdr>
+    <PmtInf>
+      <PmtInfId>${b.id}</PmtInfId><PmtMtd>TRF</PmtMtd><ReqdExctnDt>${today()}</ReqdExctnDt>
+      <Dbtr><Nm>Acme Industries Ltd (sample)</Nm></Dbtr>
+      <DbtrAcct><Id><Othr><Id>${MAIN.no}</Id></Othr></Id></DbtrAcct>
+      <DbtrAgt><FinInstnId><ClrSysMmbId><MmbId>HDFC0000060</MmbId></ClrSysMmbId></FinInstnId></DbtrAgt>
+${tx}
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>`;
+}
+function pain002(b, i, code, reason) {
+  return `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.002.001.03">
+  <CstmrPmtStsRpt>
+    <GrpHdr><MsgId>PSR${pad(msgNo++, 6)}</MsgId><CreDtTm>${now().toISOString()}</CreDtTm></GrpHdr>
+    <OrgnlGrpInfAndSts><OrgnlMsgId>${b.msgId}</OrgnlMsgId><OrgnlMsgNmId>pain.001.001.03</OrgnlMsgNmId></OrgnlGrpInfAndSts>
+    <OrgnlPmtInfAndSts><OrgnlPmtInfId>${b.id}</OrgnlPmtInfId>
+      <TxInfAndSts><OrgnlEndToEndId>${i.e2e}</OrgnlEndToEndId><TxSts>${code}</TxSts>${reason ? `<StsRsnInf><Rsn><Cd>${reason}</Cd></Rsn></StsRsnInf>` : ''}${i.utr ? `<AcctSvcrRef>${i.utr}</AcctSvcrRef>` : ''}</TxInfAndSts>
+    </OrgnlPmtInfAndSts>
+  </CstmrPmtStsRpt>
+</Document>`;
+}
+
+/* ---------- accounts view ---------- */
+function bankOptions() {
+  $('#accBank').innerHTML = '<option value="">All banks</option>' + BANKS.map(b => `<option>${b.code}</option>`).join('');
+  $('#stAcct').innerHTML = accounts.map(a => `<option value="${a.id}">${a.bank} · ${a.hb}/${a.hba} · ${a.no} · CoCd ${a.cc}</option>`).join('');
+}
+function renderAccounts() {
+  const q = $('#accSearch').value.trim().toLowerCase(), bk = $('#accBank').value, cc = $('#accCc').value;
+  const rows = accounts.filter(a => (!bk || a.bank === bk) && (!cc || a.cc === cc) && (!q || (a.hb + a.hba + a.no + a.id + a.type).toLowerCase().includes(q)));
+  $('#accRows').innerHTML = rows.map(a => `<tr><td><b>${a.bank}</b></td><td class="mono">${a.hb} / ${a.hba}</td><td>${a.cc}</td><td>${a.type}</td><td class="mono">${a.no}</td><td class="num">${a.link.s === 'bad' && !a.asOf ? '<span class="chip c-q">No data</span>' : inr(a.bal)}</td><td style="white-space:nowrap">${a.asOf ? hhmm(a.asOf) : 'Yesterday EOD'}</td><td><span class="chip ${a.link.s === 'ok' ? 'c-good' : a.link.s === 'warn' ? 'c-info' : 'c-bad'}">${a.link.txt}</span>${a.link.s === 'bad' ? ` <button data-relink="${a.id}" style="min-height:30px;padding:3px 10px;font-size:13px">Re-link</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No accounts match.</td></tr>';
+  const live = accounts.filter(a => a.link.s !== 'bad');
+  const total = live.reduce((s, a) => s + a.bal, 0);
+  const refreshed = accounts.filter(a => a.asOf).length;
+  $('#accKpis').innerHTML = [
+    ['₹' + cr(total) + ' Cr', 'Total balance, ' + live.length + ' live accounts'],
+    [String(accounts.length), 'Accounts across ' + BANKS.length + ' banks, 3 company codes'],
+    [refreshed ? refreshed + ' / 50' : 'EOD only', 'Balances refreshed today'],
+    [String(accounts.filter(a => a.link.s === 'bad').length), 'Accounts needing re-link']
+  ].map(k => `<div class="kpi"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('');
+  const byBank = BANKS.map(b => ({b: b.code, v: accounts.filter(a => a.bank === b.code && a.link.s !== 'bad').reduce((s, a) => s + a.bal, 0)}));
+  const mx = Math.max(...byBank.map(x => x.v));
+  $('#bankBars').innerHTML = byBank.map(x => `<div class="brow"><div><b>${x.b}</b><div class="note" style="margin:0;font-size:12.5px">${accounts.filter(a => a.bank === x.b).length} accounts</div></div><div class="btrack"><div class="bfill" style="width:${(x.v / mx * 100).toFixed(1)}%"></div></div><span class="num">${cr(x.v)}</span></div>`).join('');
+  $('#linkHealth').innerHTML = `<div class="scroll"><table><thead><tr><th>Bank</th><th>Linking</th><th>Token validity</th><th class="num">Accounts</th></tr></thead><tbody>${BANKS.map(b => `<tr><td><b>${b.code}</b></td><td>${b.link}</td><td>${b.ttl}</td><td class="num">${b.n}</td></tr>`).join('')}</tbody></table></div><p class="note">Linking method and validity per bank are illustrative except the three validity periods named above.</p>`;
+}
+async function refreshAll() {
+  const btn = $('#btnRefresh'); btn.disabled = true;
+  log('sap', 'Balance refresh requested for 50 accounts (Cockpit)');
+  for (let i = 0; i < accounts.length; i += 10) {
+    btn.textContent = 'Refreshing ' + Math.min(i + 10, 50) + ' / 50…';
+    await Promise.all(accounts.slice(i, i + 10).map(async a => { const r = await api('GET', `/v1/bank-accounts/${a.id}/balance`); if (r.status === 'success') a.asOf = now(); }));
+    renderAccounts();
+  }
+  const ok = accounts.filter(a => a.asOf).length;
+  log('back', `camt.052 intraday reports posted for ${ok} accounts → Cash Management`, `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.052.001.02">\n  <BkToCstmrAcctRpt>\n    <GrpHdr><MsgId>CAMT052-${today()}-${hhmm(now()).replace(/:/g, '')}</MsgId></GrpHdr>\n    <Rpt><Acct><Id><Othr><Id>${MAIN.no}</Id></Othr></Id></Acct>\n      <Bal><Tp><CdOrPrtry><Cd>ITAV</Cd></CdOrPrtry></Tp><Amt Ccy="INR">${MAIN.bal.toFixed(2)}</Amt></Bal>\n    </Rpt>\n    <!-- one Rpt per account; ${ok - 1} more -->\n  </BkToCstmrAcctRpt>\n</Document>`);
+  btn.disabled = false; btn.textContent = 'Refresh all balances';
+}
+
+/* ---------- payments ---------- */
+function renderDue() {
+  const open = dueItems.filter(d => !d.paid);
+  $('#dueRows').innerHTML = open.map(d => `<tr class="${d.sel ? 'sel' : ''}"><td><input type="checkbox" data-sel="${d.key}" ${d.sel ? 'checked' : ''} aria-label="Select ${esc(d.vendor)}" style="min-height:20px;width:20px;height:20px"></td><td><b>${esc(d.vendor)}</b><div class="note" style="margin:0">Vendor ${d.vno} · ${esc(d.ifsc)}</div></td><td class="mono">${esc(d.inv)}</td><td>${d.due}</td><td>HDFC1 / HB01</td><td><span class="chip c-q">${railFor(d.amt, false)}</span></td><td class="num">${inr(d.amt)}</td><td><button data-urgent="${d.key}" style="min-height:32px;padding:4px 10px;font-size:13px">Pay now (IMPS)</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">All due items are paid or in a batch. See the payment tracker.</td></tr>';
+  const sel = open.filter(d => d.sel);
+  $('#btnRun').disabled = !sel.length || !!pending;
+  $('#selInfo').textContent = sel.length ? `${sel.length} selected · ₹${inr(sel.reduce((s, d) => s + d.amt, 0))}` : 'Nothing selected';
+}
+let pending = null;
+function createRun(items, urgent) {
+  if (pending) { alertBox('Approve or reject the open batch first.'); return; }
+  const id = 'BCM-' + today().replace(/-/g, '') + '-' + pad(batchNo++, 3);
+  const b = {id, msgId: 'PAY' + Date.now().toString().slice(-8), created: now().toISOString(), urgent, status: 'Awaiting approval',
+    items: items.map(d => ({key: d.key, vendor: d.vendor, ifsc: d.ifsc, acct: d.acct, amt: d.amt, inv: d.inv, badAcct: d.badAcct, rail: railFor(d.amt, urgent), e2e: String(payDoc++), st: 'Created', hist: []})), events: []};
+  b.total = b.items.reduce((s, i) => s + i.amt, 0);
+  items.forEach(d => { d.paid = true; d.sel = false; });
+  b.xml = pain001(b);
+  b.hash = hashOf(b.xml);
+  pending = b; batches.unshift(b);
+  log('sap', `Payment run posted ${b.items.length} payment document(s); PMW created pain.001; BCM batch ${id} awaits approval`, b.xml);
+  showApproval(); renderDue(); renderTracker();
+}
+function hashOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ('00000000' + (h >>> 0).toString(16)).slice(-8); }
+const STEPS = ['Payment run', 'BCM approval', 'Hash and beneficiary check', 'Sent to OPEN', 'Bank status'];
+function showApproval() {
+  const b = pending; const c = $('#approvalCard');
+  if (!b) { c.hidden = true; return; }
+  c.hidden = false;
+  $('#apTitle').textContent = `BCM batch ${b.id} awaiting approval`;
+  $('#apSub').textContent = `${b.items.length} payment(s) · ₹${inr(b.total)} · from HDFC1/HB01 · rails: ${[...new Set(b.items.map(i => i.rail))].join(', ')} · file hash ${b.hash}`;
+  $('#apSteps').innerHTML = STEPS.map((s, i) => `<span class="step ${i === 0 ? 'done' : i === 1 ? 'now' : ''}">${s}</span>`).join('');
+  $('#apXml').textContent = b.xml;
+}
+async function approve() {
+  const b = pending; if (!b) return;
+  $('#btnApprove').disabled = $('#btnReject').disabled = true;
+  b.status = 'Approved'; log('sap', `BCM batch ${b.id} approved by R. Mehta; file released to connector`);
+  $('#apSteps').innerHTML = STEPS.map((s, i) => `<span class="step ${i <= 1 ? 'done' : i === 2 ? 'now' : ''}">${s}</span>`).join('');
+  await sleep(400);
+  const ok = hashOf(b.xml) === b.hash;
+  log(ok ? 'back' : 'err', `Connector: file hash ${b.hash} ${ok ? 'matches release' : 'MISMATCH, batch held'}; beneficiary registry check passed for ${b.items.length} vendor(s)`);
+  const key = b.id + ':' + b.msgId;
+  b.key = key;
+  const r = await api('POST', '/v1/fund-transfers/bulk', {debit_account_id: MAIN.id, transfers: b.items.map(i => ({reference_id: i.e2e, amount: i.amt, mode: i.rail, beneficiary: {name: i.vendor, ifsc: i.ifsc, account_number: i.acct}, narration: i.inv}))}, {'Idempotency-Key': key});
+  b.bulk = r.data.bulk_id;
+  await api('POST', `/v1/fund-transfers/bulk/${b.bulk}/submit`, {bulk_id: b.bulk});
+  b.status = 'Sent to OPEN';
+  pending = null; showApproval(); renderDue();
+  $('#btnApprove').disabled = $('#btnReject').disabled = false;
+  location.hash = 'tracker';
+  runWebhooks(b);
+}
+function rejectBatch() {
+  const b = pending; if (!b) return;
+  b.status = 'Rejected in BCM'; b.items.forEach(i => { i.st = 'Not sent'; const d = dueItems.find(x => x.key === i.key); if (d) d.paid = false; });
+  log('sap', `BCM batch ${b.id} rejected by approver; items returned to open`);
+  pending = null; showApproval(); renderDue(); renderTracker();
+}
+const ORDER = {'Created': 0, 'Received by bank': 1, 'Pending by bank': 2, 'Accepted by bank': 3, 'Rejected by bank': 3};
+function applyStatus(b, i, open, code, sapSt, reason) {
+  if (ORDER[sapSt] < ORDER[i.st]) {
+    log('err', `Stale webhook dropped: ${i.e2e} ${open} arrived after "${i.st}". BCM never moves a status backwards.`, {event: 'fund_transfer.status_changed', reference_id: i.e2e, status: open});
+    return;
+  }
+  log('hook', `Webhook ${open} for ${i.e2e} (${i.vendor}) · signature verified`, {event: 'fund_transfer.status_changed', reference_id: i.e2e, status: open, utr: i.utr || null, reason: reason || null});
+  i.st = sapSt; i.hist.push({t: hhmm(now()), s: sapSt, code});
+  log('back', `pain.002 ${code} → BCM item ${i.e2e}: "${sapSt}"`, pain002(b, i, code, reason));
+  b.status = batchStatus(b); renderTracker();
+}
+function batchStatus(b) {
+  const s = b.items.map(i => i.st);
+  if (s.every(x => x === 'Accepted by bank')) return 'Accepted by bank';
+  if (s.every(x => x === 'Accepted by bank' || x === 'Rejected by bank')) return s.includes('Accepted by bank') ? 'Partially accepted' : 'Rejected by bank';
+  if (s.some(x => x === 'Pending by bank')) return 'Pending by bank';
+  return 'Received by bank';
+}
+async function runWebhooks(b) {
+  await sleep(700);
+  b.items.forEach(i => applyStatus(b, i, 'ACCEPTED', 'ACTC', 'Received by bank'));
+  await sleep(1300);
+  b.items.forEach(i => applyStatus(b, i, 'PROCESSING', 'ACSP', 'Pending by bank'));
+  for (const i of b.items) {
+    await sleep(700 + rnd() * 900);
+    if (i.badAcct) { applyStatus(b, i, 'FAILED', 'RJCT', 'Rejected by bank', 'AC01'); continue; }
+    i.utr = utr(i.rail === 'RTGS' ? 'HDFCR5' : i.rail === 'IMPS' ? '6' : 'HDFCN5');
+    applyStatus(b, i, 'SUCCESS', 'ACSC', 'Accepted by bank');
+    MAIN.bal -= i.amt;
+    stmtLines.push({date: today(), amt: -i.amt, e2e: i.e2e, utr: i.utr, narr: `${i.rail}/${i.utr}/${i.vendor.toUpperCase().slice(0, 14)}`, kind: 'PAY', item: i});
+  }
+  const ok = b.items.find(i => i.st === 'Accepted by bank');
+  if (ok) { await sleep(900); applyStatus(b, ok, 'PROCESSING', 'ACSP', 'Pending by bank'); }
+}
+async function replay(id) {
+  const b = batches.find(x => x.id === id);
+  log('sap', `Operator re-sent batch ${b.id} (simulated retry after a timeout)`);
+  await api('POST', '/v1/fund-transfers/bulk', {debit_account_id: MAIN.id, transfers: '…same ' + b.items.length + ' transfers…'}, {'Idempotency-Key': b.key});
+}
+
+/* ---------- tracker ---------- */
+function chipFor(s) { return s.includes('Accepted') && !s.includes('Partially') ? 'c-good' : s.includes('Rejected') ? 'c-bad' : s.includes('Partially') || s.includes('Awaiting') ? 'c-warn' : 'c-info'; }
+function renderTracker() {
+  const live = batches.filter(b => b.status !== 'Accepted by bank' && b.status !== 'Rejected in BCM').length;
+  const bd = $('#trkBadge'); bd.hidden = !live; bd.textContent = live;
+  if (!batches.length) { $('#batches').innerHTML = '<p class="empty">No batches yet. Create a payment run under Vendor payments.</p>'; return; }
+  $('#batches').innerHTML = batches.map(b => `<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px">
+    <div class="bar" style="margin:0;justify-content:space-between"><div><b class="mono">${b.id}</b> <span class="chip ${chipFor(b.status)}">${b.status}</span>${b.seed ? ' <span class="chip c-q">Yesterday, sample</span>' : ''}</div><div class="num"><b>₹${inr(b.total)}</b> · ${b.items.length} item(s)</div></div>
+    ${b.bulk && !b.seed ? `<p class="note">OPEN bulk ${b.bulk} · Idempotency-Key ${esc(b.key)} <button data-replay="${b.id}" style="min-height:30px;padding:3px 10px;font-size:13px;margin-left:6px">Re-send (test retry)</button></p>` : ''}
+    <div class="scroll"><table style="margin-top:8px"><thead><tr><th>Payment doc (EndToEndId)</th><th>Vendor</th><th>Rail</th><th class="num">Amount (₹)</th><th>BCM status</th><th>UTR</th></tr></thead><tbody>${b.items.map(i => `<tr><td class="mono">${i.e2e}</td><td>${esc(i.vendor)}${i.st === 'Rejected by bank' ? '<div class="note" style="margin:0;color:var(--bad)">AC01 incorrect account number. Correct vendor bank data; item reopens via SAP re-payment.</div>' : ''}</td><td>${i.rail}</td><td class="num">${inr(i.amt)}</td><td><span class="chip ${chipFor(i.st)}">${i.st}</span><div class="note" style="margin:2px 0 0">${i.hist.map(h => h.code).join(' → ')}</div></td><td class="mono" style="white-space:nowrap">${i.utr || '—'}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
+}
+
+/* ---------- statement + reconciliation ---------- */
+let stmt = null;
+function buildStatement(accId) {
+  const a = accounts.find(x => x.id === accId);
+  const lines = [];
+  if (a === MAIN) {
+    lines.push(...stmtLines.map(l => Object.assign({}, l)));
+    lines.push({date: today(), amt: 1240000, narr: 'NEFT/HDFCN52612/BHARAT RETAIL LTD/INV 9000000451', refs: 'INV 9000000451', kind: 'RCPT'});
+    lines.push({date: today(), amt: 386400, narr: 'RTGS/ICICR52612/COASTAL TRADERS/9000000467', refs: '9000000467', kind: 'RCPT'});
+    lines.push({date: today(), amt: 715000, narr: 'IMPS/633401/METRO HYPERMART/PAYMENT FOR NOV', refs: '', kind: 'RCPT'});
+    lines.push({date: today(), amt: -590, narr: 'CHRG/RTGS CHARGES INCL GST', refs: 'Txn code CHG', kind: 'CHG'});
+  } else {
+    lines.push({date: today(), amt: Math.round(rnd() * 900000), narr: 'NEFT/COLLECTION/CUSTOMER RECEIPT', refs: '', kind: 'RCPT'});
+    lines.push({date: today(), amt: -236, narr: 'CHRG/SMS ALERT CHARGES INCL GST', refs: 'Txn code CHG', kind: 'CHG'});
+  }
+  const net = lines.reduce((s, l) => s + l.amt, 0);
+  const closing = a.bal; const opening = Math.round((closing - net) * 100) / 100;
+  return {account_id: a.id, statement_id: 'STM-' + a.id + '-' + today(), from: today(), to: today(), opening_balance: opening, closing_balance: closing, prev_closing_balance: opening, transactions: lines.map((l, k) => ({seq: k + 1, value_date: l.date, amount: Math.abs(l.amt), type: l.amt < 0 ? 'DEBIT' : 'CREDIT', narration: l.narr, utr: l.utr || null, reference_id: l.e2e || null}))};
+}
+async function fetchStatement() {
+  const id = $('#stAcct').value; const a = accounts.find(x => x.id === id);
+  if (a.link.s === 'bad') { log('err', `Statement fetch blocked: ${a.id} link expired. Re-link under Accounts.`); $('#stChecks').innerHTML = '<p class="chip c-bad">Bank link expired. Re-link the account first.</p>'; return; }
+  $('#btnFetch').disabled = true;
+  log('sap', `Scheduled statement job for ${a.hb}/${a.hba} (run now from the Cockpit)`);
+  const r = await api('POST', '/v1/statements', {account_id: id, from_date: today(), to_date: today()});
+  const s = r.data; stmt = {acc: a, data: s, lines: s.transactions.map(t => ({...t, res: null}))};
+  const sum = s.transactions.reduce((x, t) => x + (t.type === 'CREDIT' ? t.amount : -t.amount), 0);
+  const c1 = Math.abs(s.opening_balance + sum - s.closing_balance) < 0.01, c2 = s.opening_balance === s.prev_closing_balance;
+  $('#stChecks').innerHTML = `<div class="steps"><span class="step ${c1 ? 'done' : 'err'}">Opening + entries = closing</span><span class="step ${c2 ? 'done' : 'err'}">Opening = previous closing</span><span class="step done">No duplicate statement ID</span><span class="step now">Ready for SAP import</span></div>`;
+  $('#stXml').textContent = camt053(a, s);
+  log('back', `camt.053 built: ${s.transactions.length} entries, controls passed, staged for SAP EBS import`, $('#stXml').textContent);
+  renderStmt(); $('#btnImport').disabled = false; $('#btnFetch').disabled = false;
+}
+function camt053(a, s) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <GrpHdr><MsgId>${s.statement_id}</MsgId><CreDtTm>${now().toISOString()}</CreDtTm></GrpHdr>
+    <Stmt><Id>${s.statement_id}</Id>
+      <Acct><Id><Othr><Id>${a.no}</Id></Othr></Id><Ccy>INR</Ccy></Acct>
+      <Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="INR">${s.opening_balance.toFixed(2)}</Amt><CdtDbtInd>CRDT</CdtDbtInd></Bal>
+      <Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="INR">${s.closing_balance.toFixed(2)}</Amt><CdtDbtInd>CRDT</CdtDbtInd></Bal>
+${s.transactions.map(t => `      <Ntry><Amt Ccy="INR">${t.amount.toFixed(2)}</Amt><CdtDbtInd>${t.type === 'DEBIT' ? 'DBIT' : 'CRDT'}</CdtDbtInd><BookgDt><Dt>${t.value_date}</Dt></BookgDt>
+        <NtryDtls><TxDtls><Refs>${t.reference_id ? `<EndToEndId>${t.reference_id}</EndToEndId>` : ''}${t.utr ? `<AcctSvcrRef>${t.utr}</AcctSvcrRef>` : ''}</Refs>
+          <RmtInf><Ustrd>${esc(t.narration)}</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>`).join('\n')}
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>`;
+}
+function renderStmt() {
+  if (!stmt) return;
+  $('#stRows').innerHTML = stmt.lines.map((l, k) => `<tr><td style="white-space:nowrap">${l.value_date}</td><td class="mono" style="font-size:12.5px">${esc(l.narration)}</td><td class="mono" style="font-size:12.5px">${l.reference_id ? 'EndToEndId ' + l.reference_id + '<br>UTR ' + l.utr : '—'}</td><td class="num" style="color:${l.type === 'DEBIT' ? 'var(--bad)' : 'var(--good)'}">${l.type === 'DEBIT' ? '−' : '+'}${inr(l.amount)}</td><td>${l.res ? `<span class="chip ${l.res.ok ? 'c-good' : 'c-warn'}">${l.res.chip}</span><div class="note" style="margin:2px 0 0">${esc(l.res.txt)}</div>${!l.res.ok ? `<button data-clear="${k}" style="min-height:30px;padding:3px 10px;font-size:13px;margin-top:4px">Clear manually</button>` : ''}` : '<span class="chip c-q">Not imported</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No entries.</td></tr>';
+  const done = stmt.lines.filter(l => l.res);
+  if (!done.length) { $('#recKpis').innerHTML = ''; return; }
+  const auto = done.filter(l => l.res.ok && l.res.auto).length;
+  const pays = done.filter(l => l.reference_id), payAuto = pays.filter(l => l.res.auto).length;
+  $('#recKpis').innerHTML = [
+    [Math.round(auto / done.length * 100) + '%', `Lines cleared automatically (${auto} of ${done.length})`],
+    [pays.length ? Math.round(payAuto / pays.length * 100) + '%' : '—', 'Outgoing payments auto-cleared'],
+    [String(done.filter(l => !l.res.ok).length), 'Exceptions in Reprocess Bank Statement Items']
+  ].map(k => `<div class="kpi"><div class="v">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('');
+}
+async function importStmt() {
+  $('#btnImport').disabled = true;
+  log('back', 'SAP EBS import started (Manage Bank Statements); posting rules and interpretation algorithms applied');
+  for (const l of stmt.lines) {
+    await sleep(220);
+    if (l.reference_id) l.res = {ok: true, auto: true, chip: 'Cleared', txt: `Algorithm 019: payment doc ${l.reference_id} via OPEN EndToEndId`};
+    else if (/9000000\d{3}/.test(l.narration)) { const inv = l.narration.match(/9000000\d{3}/)[0]; const ar = AR.find(x => x.doc === inv); if (ar) ar.open = false; l.res = {ok: true, auto: true, chip: 'Cleared', txt: `Invoice ${inv} found in note to payee · customer ${ar ? ar.cust : ''}`}; }
+    else if (/CHRG/.test(l.narration)) l.res = {ok: true, auto: true, chip: 'Posted', txt: 'Posting rule: bank charges incl. GST to expense GL'};
+    else l.res = {ok: false, auto: false, chip: 'Exception', txt: 'No reference in narration. Routed to Reprocess Bank Statement Items'};
+    renderStmt();
+  }
+  const ex = stmt.lines.filter(l => !l.res.ok).length;
+  log('back', `EBS processing finished: ${stmt.lines.length - ex} cleared or posted, ${ex} exception(s)`);
+}
+function clearManual(k) {
+  const l = stmt.lines[k];
+  const ar = AR.find(x => x.open && Math.abs(x.amt - l.amount) < 1);
+  l.res = {ok: true, auto: false, chip: 'Cleared manually', txt: ar ? `Matched by amount to invoice ${ar.doc} (${ar.cust}); clearing rule suggested for next time` : 'Posted to suspense pending review'};
+  if (ar) ar.open = false;
+  log('sap', 'Reprocess Bank Statement Items: user cleared 1 exception' + (ar ? ' against ' + ar.doc : ''));
+  renderStmt();
+}
+
+/* ---------- seed: yesterday's run so reconciliation works at once ---------- */
+(function seedBatch() {
+  const items = [['Vindhya Cement Ltd', 'SBIN0001122', '30099887766', 1175000, 'VCL/7781', 'RTGS'], ['Apex Freight Carriers', 'ICIC0000777', '004105998877', 86300, 'AFC-221', 'NEFT'], ['Orbit Office Supplies', 'KKBK0000123', '9911223344', 24850, 'OOS-1902', 'NEFT']];
+  const b = {id: 'BCM-' + today().replace(/-/g, '') + '-000', msgId: 'PAY00000000', seed: true, status: 'Accepted by bank', bulk: 'blk_seed', items: items.map(x => ({vendor: x[0], ifsc: x[1], acct: x[2], amt: x[3], inv: x[4], rail: x[5], e2e: String(payDoc++), st: 'Accepted by bank', utr: utr(x[5] === 'RTGS' ? 'HDFCR5' : 'HDFCN5'), hist: [{code: 'ACTC'}, {code: 'ACSP'}, {code: 'ACSC'}]}))};
+  b.total = b.items.reduce((s, i) => s + i.amt, 0);
+  batches.push(b);
+  b.items.forEach(i => stmtLines.push({date: today(), amt: -i.amt, e2e: i.e2e, utr: i.utr, narr: `${i.rail}/${i.utr}/${i.vendor.toUpperCase().slice(0, 14)}`, kind: 'PAY'}));
+})();
+
+function alertBox(msg) { log('err', msg); }
+
+/* ---------- routing + events ---------- */
+const VIEWS = ['accounts', 'payments', 'tracker', 'reconcile'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'accounts';
+  VIEWS.forEach(x => $('#v-' + x).classList.toggle('on', x === v));
+  document.querySelectorAll('#tabs a').forEach(a => { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+}
+window.addEventListener('hashchange', route);
+$('#accSearch').addEventListener('input', renderAccounts);
+$('#accBank').addEventListener('change', renderAccounts);
+$('#accCc').addEventListener('change', renderAccounts);
+$('#btnRefresh').addEventListener('click', refreshAll);
+$('#accRows').addEventListener('click', e => { const id = e.target.dataset.relink; if (!id) return; const a = accounts.find(x => x.id === id); a.link = {s: 'ok', txt: 'Expires in 30 days'}; log('out', `Re-link flow completed for ${id} (simulated bank consent)`); renderAccounts(); });
+$('#dueRows').addEventListener('change', e => { const k = e.target.dataset.sel; if (!k) return; dueItems.find(d => d.key === k).sel = e.target.checked; renderDue(); });
+$('#dueRows').addEventListener('click', e => { const k = e.target.dataset.urgent; if (!k) return; createRun([dueItems.find(d => d.key === k)], true); });
+$('#selAll').addEventListener('click', () => { const open = dueItems.filter(d => !d.paid); const all = open.every(d => d.sel); open.forEach(d => d.sel = !all); renderDue(); });
+$('#btnRun').addEventListener('click', () => createRun(dueItems.filter(d => !d.paid && d.sel), false));
+$('#btnApprove').addEventListener('click', approve);
+$('#btnReject').addEventListener('click', rejectBatch);
+$('#batches').addEventListener('click', e => { const id = e.target.dataset.replay; if (id) replay(id); });
+$('#btnFetch').addEventListener('click', fetchStatement);
+$('#btnImport').addEventListener('click', importStmt);
+$('#stRows').addEventListener('click', e => { const k = e.target.dataset.clear; if (k != null) clearManual(+k); });
+$('#stAcct').addEventListener('change', () => { stmt = null; $('#btnImport').disabled = true; $('#stChecks').innerHTML = ''; $('#recKpis').innerHTML = ''; $('#stXml').textContent = 'Not fetched yet'; $('#stRows').innerHTML = '<tr><td colspan="5" class="empty">Fetch the statement for this account.</td></tr>'; });
+
+bankOptions(); renderAccounts(); renderDue(); renderTracker(); route();
+log('back', 'Connector started · 50 accounts in registry · OPEN sandbox (mock) reachable');
+}
+</script>
+</body>
+</html>
