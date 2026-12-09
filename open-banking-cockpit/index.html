@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OPEN Banking Cockpit</title>
-<meta name="claude:search" content="A clickable prototype of a connected-banking cockpit inside an ERP, running on mock APIs with synthetic data. Users view 50 bank account balances, approve bulk vendor payments, track payment status and auto-reconcile bank statements, with a live log of API calls and ISO 20022 messages. Looks like an enterprise Fiori-style business app.">
+<meta name="claude:search" content="A clickable, standalone ERP-style prototype of a connected-banking cockpit, running on mock APIs with synthetic data. Users view 50 bank account balances, approve bulk vendor payments, track payment status and auto-reconcile bank statements, with a live log of API calls and ISO 20022 messages. Looks like an enterprise Fiori-style business app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -47,10 +47,10 @@ input,select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(-
 .tabs .badge[hidden]{display:none}
 .tabs .badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--accent);color:#fff;font-size:12px;text-align:center}
 </style>
-<div class="shell"><b>SAP S/4HANA</b><span class="sys">Finance · Company codes 1000, 2000, 3000</span><span class="proto">Prototype · mock APIs · synthetic data</span></div>
+<div class="shell"><b>SAP-style prototype</b><span class="sys">Standalone page · not connected to SAP · company codes 1000, 2000, 3000</span><span class="proto">Prototype · mock APIs · synthetic data</span></div>
 <header class="head">
   <h1>OPEN Banking Cockpit</h1>
-  <p>Balances, payments, status and reconciliation for 50 accounts, without leaving SAP. Every action below calls a simulated OPEN API; the message log shows each call and the ISO 20022 message SAP receives.</p>
+  <p>An SAP-style mock of the proposed experience: balances, payments, simulated live status and reconciliation for 50 accounts. Every action calls a simulated OPEN API; the message log shows each call and the ISO 20022 message SAP would receive.</p>
   <nav class="tabs" id="tabs">
     <a href="#accounts">Accounts and balances</a>
     <a href="#payments">Vendor payments</a>
@@ -97,7 +97,7 @@ pre.msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padd
     </div>
     <div class="card">
       <h2>Bank link health</h2>
-      <p class="sub">OPEN bank tokens expire per bank (IDFC 30 min, AXIS 1 month, SBI 1 year, per OPEN docs). Expired links stop data until re-linked.</p>
+      <p class="sub">OPEN’s Connected Banking API docs list token validity by bank: IDFC 30 minutes, AXIS 1 month, SBI 1 year. Expired links stop data until re-linked. One AXIS account is set as expired for the demo.</p>
       <div id="linkHealth"></div>
     </div>
   </div>
@@ -138,7 +138,7 @@ pre.msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padd
 <section class="view" id="v-tracker">
   <div class="card">
     <h2>Payment batches</h2>
-    <p class="sub">BCM batch status, updated by pain.002 messages the connector builds from OPEN webhooks. Out-of-order events are dropped, because BCM never moves a status backwards.</p>
+    <p class="sub">Simulated live status: BCM batch status, updated by pain.002 messages the connector builds from mock OPEN webhooks. The demo sends one out-of-order event on purpose; the connector drops it (see the log), because BCM never moves a status backwards.</p>
     <div id="batches"></div>
   </div>
 </section>
@@ -146,7 +146,7 @@ pre.msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padd
 <section class="view" id="v-reconcile">
   <div class="card">
     <h2>Fetch statement and reconcile</h2>
-    <p class="sub">OPEN statement → camt.053 → SAP electronic bank statement import → interpretation algorithms → automatic clearing. Exceptions go to Reprocess Bank Statement Items.</p>
+    <p class="sub">OPEN statement → camt.053 → SAP electronic bank statement import → interpretation algorithms → automatic clearing. EndToEndId and UTR appear on OPEN-initiated payment lines; receipts and bank charges show “—” and match on narration or posting rules. Exceptions go to Reprocess Bank Statement Items.</p>
     <div class="bar">
       <select id="stAcct" aria-label="Account" style="flex:1 1 260px"></select>
       <button class="pri" id="btnFetch">Fetch statement from OPEN</button>
@@ -336,7 +336,7 @@ function renderAccounts() {
   const total = live.reduce((s, a) => s + a.bal, 0);
   const refreshed = accounts.filter(a => a.asOf).length;
   $('#accKpis').innerHTML = [
-    ['₹' + cr(total) + ' Cr', 'Total balance, ' + live.length + ' live accounts'],
+    ['₹' + cr(total) + ' Cr', 'Total balance, ' + live.length + ' live accounts (expired links excluded)'],
     [String(accounts.length), 'Accounts across ' + BANKS.length + ' banks, 3 company codes'],
     [refreshed ? refreshed + ' / 50' : 'EOD only', 'Balances refreshed today'],
     [String(accounts.filter(a => a.link.s === 'bad').length), 'Accounts needing re-link']
