@@ -4,50 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OPEN Banking Cockpit</title>
-<meta name="claude:search" content="A clickable, standalone ERP-style prototype of a connected-banking cockpit, running on mock APIs with synthetic data. Users view 50 bank account balances, approve bulk vendor payments, track payment status and auto-reconcile bank statements, with a live log of API calls and ISO 20022 messages. Looks like an enterprise Fiori-style business app.">
+<meta name="claude:search" content="A clickable, standalone ERP-style prototype of a connected-banking cockpit, running on mock APIs with synthetic data. Users view 50 bank account balances, approve bulk vendor payments, track payment status and auto-reconcile bank statements, with a live log of API calls and ISO 20022 messages. Styled as a modern purple fintech console with a dark live message log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a shipped enterprise app, calm and exact
-   IDEA an SAP Fiori launchpad app a treasury user would actually open
-   PICTURE the working cockpit itself: tables, batches, statements, plus a live message log
-   COLOUR white shell, ink #1d2d3e, OPEN blue #0a6ed1, status green/amber/red
-   TYPE IBM Plex Sans + IBM Plex Mono for messages
-   LAYOUT shell bar, tabs, main pane + log column on wide screens; stacked on phones */
-:root{color-scheme:light dark;--bg:light-dark(#f5f6f7,#12171c);--panel:light-dark(#ffffff,#1b232b);--ink:light-dark(#1d2d3e,#e8edf2);--quiet:light-dark(#556b82,#9aabbd);--line:light-dark(#d9dee4,#2c3946);--accent:light-dark(#0a6ed1,#4db1ff);--accent-soft:light-dark(#e8f2fd,#13304a);--good:light-dark(#107e3e,#5dc97f);--good-soft:light-dark(#e6f4ea,#14301e);--warn:light-dark(#b45309,#f0a54a);--warn-soft:light-dark(#fdf1e3,#3a2a14);--bad:light-dark(#bb0000,#ff6b6b);--bad-soft:light-dark(#fdeaea,#3d1818);--shell:light-dark(#1d2d3e,#0b1015)}
+/* VOICE work: a modern fintech console, calm, exact, a little glossy
+   IDEA a connected-banking cockpit in OPEN's purple world, sitting on top of SAP
+   PICTURE the working cockpit: a dusk-purple band with tabs, glass cards, a dark live message console
+   COLOUR lavender ground, deep violet band, purple #5B3FE0 accent, green/amber/red for status only
+   TYPE Manrope + JetBrains Mono for messages
+   LAYOUT band with title and pill tabs; main pane + console column on wide screens; stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#F4F2FC,#0D0A1C);--panel:light-dark(#FFFFFF,#161230);--panel2:light-dark(#FAF9FF,#1B1638);--ink:light-dark(#1A1433,#ECE9FF);--quiet:light-dark(#5E5880,#A9A3CC);--line:light-dark(#E6E1F7,#2A2450);--accent:light-dark(#5B3FE0,#A493FF);--accent-ink:#FFFFFF;--accent-soft:light-dark(#EEEAFE,#251E4A);--good:light-dark(#0F7A45,#5DD39A);--good-soft:light-dark(#E4F6EC,#12301F);--warn:light-dark(#A85A06,#F3B15A);--warn-soft:light-dark(#FDF1E1,#352611);--bad:light-dark(#C0262D,#FF7A7F);--bad-soft:light-dark(#FDE9EA,#3A1619);--band:#160F36;--shadow:0 1px 2px rgba(30,15,90,.06),0 10px 30px rgba(30,15,90,.07)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px;min-height:40px}
-button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-button:disabled{opacity:.45;cursor:not-allowed}
-input,select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:40px}
-.mono,pre,code{font-family:"IBM Plex Mono",ui-monospace,monospace}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 18px;min-height:40px;transition:background .15s,border-color .15s,transform .1s}
+button:hover{border-color:var(--accent)}button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 6px 16px rgba(91,63,224,.28)}
+button.pri:hover{background:light-dark(#4A2FCC,#B5A7FF);color:light-dark(#fff,#160F36)}
+button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+input,select{font:inherit;font-size:16px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--ink);min-height:42px}
+input[type=checkbox]{accent-color:var(--accent)}
+.mono,pre,code{font-family:"JetBrains Mono",ui-monospace,monospace}
 .scroll{overflow-x:auto}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
-.c-good{background:var(--good-soft);color:var(--good)}.c-warn{background:var(--warn-soft);color:var(--warn)}.c-bad{background:var(--bad-soft);color:var(--bad)}.c-info{background:var(--accent-soft);color:var(--accent)}.c-q{background:var(--bg);color:var(--quiet);border:1px solid var(--line)}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.c-good{background:var(--good-soft);color:var(--good)}.c-warn{background:var(--warn-soft);color:var(--warn)}.c-bad{background:var(--bad-soft);color:var(--bad)}.c-info{background:var(--accent-soft);color:var(--accent)}.c-q{background:var(--panel2);color:var(--quiet);border:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.shell{background:var(--shell);color:#fff;padding:10px max(16px,2.5vw);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
-.shell b{font-size:16px}.shell .sys{color:#b8c6d4;font-size:13.5px}
-.proto{margin-left:auto;background:#f0a54a;color:#1d2d3e;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px}
-.head{background:var(--panel);border-bottom:1px solid var(--line);padding:16px max(16px,2.5vw) 0}
-.head h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.01em}
-.head p{margin:4px 0 12px;color:var(--quiet);max-width:80ch}
-.tabs{display:flex;gap:4px;overflow-x:auto}
-.tabs a{flex:none;padding:10px 14px;color:var(--quiet);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
-.tabs a[aria-current=page]{color:var(--accent);border-color:var(--accent)}
+.band{background:radial-gradient(900px 300px at 85% -40%,rgba(140,110,255,.55),transparent 70%),radial-gradient(600px 260px at 10% 130%,rgba(255,138,101,.22),transparent 70%),var(--band);color:#F3F0FF;padding:0 max(16px,3vw)}
+.shell{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:14px 0 10px;border-bottom:1px solid rgba(255,255,255,.08);max-width:1500px;margin:0 auto}
+.mark{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;letter-spacing:-.01em}
+.mark svg{width:26px;height:26px}
+.shell .sys{color:#BDB4E8;font-size:13px}
+.proto{margin-left:auto;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:12.5px;font-weight:700;padding:4px 12px;border-radius:99px;white-space:nowrap}
+.head{max-width:1500px;margin:0 auto;padding:22px 0 18px}
+.head h1{margin:0;font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.025em;font-weight:800}
+.head p{margin:8px 0 18px;color:#CFC8F2;max-width:78ch;font-size:15px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:999px;width:max-content;max-width:100%}
+.tabs a{flex:none;padding:9px 16px;color:#D9D2FF;text-decoration:none;font-weight:700;font-size:14px;border-radius:999px;white-space:nowrap;transition:background .15s,color .15s}
+.tabs a:hover{background:rgba(255,255,255,.08)}
+.tabs a[aria-current=page]{background:#fff;color:#3A22B8}
 .tabs .badge[hidden]{display:none}
-.tabs .badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--accent);color:#fff;font-size:12px;text-align:center}
+.tabs .badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:#FF8A65;color:#2A1200;font-size:12px;text-align:center}
+.tabs a[aria-current=page] .badge{background:#5B3FE0;color:#fff}
+.disclaim{max-width:1500px;margin:0 auto;padding:0 0 14px;font-size:12.5px;color:#A99FDB}
 </style>
-<div class="shell"><b>SAP-style prototype</b><span class="sys">Standalone page · not connected to SAP · company codes 1000, 2000, 3000</span><span class="proto">Prototype · mock APIs · synthetic data</span></div>
+<div class="band">
+<div class="shell"><span class="mark"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="none" stroke="#A493FF" stroke-width="4"/><circle cx="13" cy="13" r="3.5" fill="#FF8A65"/></svg>SAP-style prototype</span><span class="sys">Standalone page · not connected to SAP · company codes 1000, 2000, 3000</span><span class="proto">Prototype · mock APIs · synthetic data</span></div>
 <header class="head">
   <h1>OPEN Banking Cockpit</h1>
   <p>An SAP-style mock of the proposed experience: balances, payments, simulated live status and reconciliation for 50 accounts. Every action calls a simulated OPEN API; the message log shows each call and the ISO 20022 message SAP would receive.</p>
@@ -58,31 +69,39 @@ input,select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(-
     <a href="#reconcile">Statements and reconciliation</a>
   </nav>
 </header>
+<p class="disclaim">Interview prototype by Syed Aakhib for an OPEN Solutions Lead assignment. Not an OPEN product; no real bank, SAP or OPEN systems are connected.</p>
+</div>
 
 <style>
-.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px max(16px,2.5vw) 32px;max-width:1500px;margin:0 auto}
-@media(min-width:1150px){.wrap{grid-template-columns:minmax(0,1fr) 400px}.log{position:sticky;top:12px;max-height:calc(100vh - 24px)}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-.card h2{margin:0 0 4px;font-size:19px}.card .sub{margin:0 0 12px;color:var(--quiet);font-size:14px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.kpi .v{font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.01em;white-space:nowrap}.kpi .l{color:var(--quiet);font-size:13.5px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th{text-align:left;color:var(--quiet);font-weight:600;font-size:13px;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-tr.sel td{background:var(--accent-soft)}
-.view{display:none}.view.on{display:block}
-.banks{display:grid;gap:14px;margin:12px 0 0}
-.brow{display:grid;grid-template-columns:104px minmax(0,1fr) 72px;gap:10px;align-items:center;font-size:13.5px}
-.btrack{height:18px;background:var(--bg);border-radius:4px;overflow:hidden}.bfill{height:100%;background:var(--accent);border-radius:4px}
-.split{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:22px max(16px,3vw) 40px;max-width:1500px;margin:0 auto}
+@media(min-width:1150px){.wrap{grid-template-columns:minmax(0,1fr) 410px}.log{position:sticky;top:14px;max-height:calc(100vh - 28px)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 4px;font-size:19px;font-weight:800;letter-spacing:-.015em}.card .sub{margin:0 0 14px;color:var(--quiet);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow)}
+.kpi:first-child{background:linear-gradient(135deg,#5B3FE0,#3A22B8);border-color:transparent;color:#fff}
+.kpi:first-child .l{color:#DCD4FF}
+.kpi .v{font-size:clamp(24px,2.6vw,32px);font-weight:800;letter-spacing:-.025em;white-space:nowrap}.kpi .l{color:var(--quiet);font-size:13.5px;font-weight:500}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th{text-align:left;color:var(--quiet);font-weight:700;font-size:12.5px;padding:10px;background:var(--panel2);border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child{border-top-left-radius:12px}th:last-child{border-top-right-radius:12px}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:hover td{background:var(--panel2)}
+tr.sel td,tr.sel:hover td{background:var(--accent-soft)}
+.view{display:none}.view.on{display:block;animation:rise .25s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.banks{display:grid;gap:14px;margin:14px 0 0}
+.brow{display:grid;grid-template-columns:104px minmax(0,1fr) 72px;gap:12px;align-items:center;font-size:13.5px}
+.btrack{height:12px;background:var(--accent-soft);border-radius:99px;overflow:hidden}.bfill{height:100%;background:linear-gradient(90deg,#7C63FF,#5B3FE0);border-radius:99px}
+.split{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.split.two{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
-pre.msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px;line-height:1.45;max-height:300px;overflow:auto;white-space:pre;margin:8px 0 0}
-.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.step{font-size:12.5px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);color:var(--quiet);white-space:nowrap}.step.done{background:var(--good-soft);color:var(--good);border-color:transparent}.step.now{background:var(--accent-soft);color:var(--accent);border-color:transparent}.step.err{background:var(--bad-soft);color:var(--bad);border-color:transparent}
-.note{font-size:13.5px;color:var(--quiet);margin:8px 0 0}
-.empty{padding:24px;text-align:center;color:var(--quiet)}
+pre.msg{background:#120E26;color:#E4DEFF;border:1px solid #2A2450;border-radius:12px;padding:12px;font-size:12.5px;line-height:1.5;max-height:300px;overflow:auto;white-space:pre;margin:10px 0 0}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.step{font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:99px;border:1px solid var(--line);color:var(--quiet);white-space:nowrap}.step.done{background:var(--good-soft);color:var(--good);border-color:transparent}.step.now{background:var(--accent-soft);color:var(--accent);border-color:transparent}.step.err{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.note{font-size:13.5px;color:var(--quiet);margin:10px 0 0}
+.empty{padding:28px;text-align:center;color:var(--quiet)}
+#batches>div{border-radius:16px!important;background:var(--panel2)}
 </style>
 <div class="wrap">
 <main>
@@ -161,14 +180,16 @@ pre.msg{background:var(--bg);border:1px solid var(--line);border-radius:8px;padd
 </main>
 
 <style>
-.log{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.log h2{margin:0;font-size:17px;padding:12px 14px 4px}.log .sub{margin:0;padding:0 14px 10px;color:var(--quiet);font-size:13px;border-bottom:1px solid var(--line)}
+.log{display:flex;flex-direction:column;background:#120E26;color:#E4DEFF;border:1px solid #2A2450;border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.log h2{margin:0;font-size:17px;font-weight:800;padding:16px 16px 4px;display:flex;align-items:center;gap:8px}
+.log h2::before{content:"";width:8px;height:8px;border-radius:50%;background:#5DD39A;box-shadow:0 0 0 4px rgba(93,211,154,.18)}
+.log .sub{margin:0;padding:0 16px 12px;color:#A9A3CC;font-size:13px;border-bottom:1px solid #2A2450}
 #logList{overflow:auto;flex:1;min-height:200px;max-height:70vh}
-.ev{padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px}
-.ev .t{color:var(--quiet);font-size:12px;font-variant-numeric:tabular-nums}
-.ev .dir{font-weight:600;font-size:12px;padding:1px 7px;border-radius:5px;margin-right:6px;white-space:nowrap}
-.d-sap{background:var(--accent-soft);color:var(--accent)}.d-open{background:var(--good-soft);color:var(--good)}.d-hook{background:var(--warn-soft);color:var(--warn)}.d-err{background:var(--bad-soft);color:var(--bad)}
-.ev summary{cursor:pointer}.ev pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--bg);padding:8px;border-radius:6px;margin:6px 0 0;max-height:240px;overflow:auto}
+.ev{padding:10px 16px;border-bottom:1px solid #221C42;font-size:13px}
+.ev .t{color:#8C84B8;font-size:12px;font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace}
+.ev .dir{font-weight:700;font-size:11.5px;padding:2px 8px;border-radius:99px;margin-right:6px;white-space:nowrap}
+.d-sap{background:#2B2260;color:#C8BDFF}.d-open{background:#123A2A;color:#7FE3B1}.d-hook{background:#3D2A12;color:#F6C17A}.d-err{background:#43181C;color:#FF9A9E}
+.ev summary{cursor:pointer;color:#B5A7FF;font-weight:600}.ev pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#0B0819;color:#E4DEFF;padding:10px;border-radius:10px;margin:6px 0 0;max-height:240px;overflow:auto}
 </style>
 <aside class="log" aria-label="API and message log">
   <h2>API and message log</h2>
