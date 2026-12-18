@@ -33,7 +33,7 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 <header>
   <div class="wrap">
     <h1>Every patient enquiry, answered and booked</h1>
-    <p>A working prototype of the proposed patient-access layer for a specialist orthopaedic hospital in Bengaluru: an AI assistant in English, Hindi and Marathi (Kannada added in Phase 2), one inbox for the care team, and a funnel view for leadership. The hospital is fictional and every number is sample data.</p>
+    <p>A working prototype of the proposed patient-access layer for a specialist orthopaedic hospital in Bengaluru: an AI assistant in English, Hindi and Kannada (more languages by configuration), one inbox for the care team, and a funnel view for leadership. The hospital is fictional and every number is sample data.</p>
     <nav role="tablist">
       <button role="tab" data-tab="patient" aria-selected="true">Patient</button>
       <button role="tab" data-tab="inbox" aria-selected="false">Care team inbox <span id="inboxBadge"></span></button>
@@ -86,8 +86,7 @@ form.compose button{border:0;background:var(--acc);color:#fff;border-radius:999p
         <div class="seg" id="langSeg" aria-label="Patient language">
           <button data-lang="en" aria-pressed="true">English</button>
           <button data-lang="hi" aria-pressed="false">हिंदी</button>
-          <button data-lang="mr" aria-pressed="false">मराठी</button>
-          <button data-lang="kn" aria-pressed="false" title="Kannada, added in Phase 2">ಕನ್ನಡ</button>
+          <button data-lang="kn" aria-pressed="false">ಕನ್ನಡ</button>
         </div>
         <div class="seg" id="modeSeg" aria-label="Assistant engine">
           <button data-mode="live" aria-pressed="false" id="liveBtn">Live AI</button>
@@ -253,12 +252,12 @@ function freshState(){return{lang:'en',mode:'script',chat:[],flow:{},misses:0,
  inbox:sampleInbox(),sel:'live',filter:'all',log:[],
  sess:{convos:0,booked:0,moved:0,handoff:0,outbound:0}}}
 function sampleInbox(){return[
- {id:'s1',name:'Rahul Kadam',ch:'Missed call',lang:'Marathi',intent:'Knee pain, wants first consult',status:'Needs agent',age:'4 min',sum:'Called twice during lunch peak, not answered. Auto WhatsApp sent, no reply yet. Prefers Marathi.',tr:[]},
+ {id:'s1',name:'Ravi Gowda',ch:'Missed call',lang:'Kannada',intent:'Knee pain, wants first consult',status:'Needs agent',age:'4 min',sum:'Called twice during lunch peak, not answered. Auto WhatsApp sent, no reply yet. Prefers Kannada.',tr:[]},
  {id:'s2',name:'Fatima Sayed',ch:'Website form',lang:'English',intent:'Second opinion, spine surgery',status:'AI handling',age:'7 min',sum:'Uploaded MRI. Asking about Dr. Meera Joshi availability and cashless with her insurer.',tr:[]},
  {id:'s3',name:'Arun Mehta',ch:'Google lead form',lang:'Hindi',intent:'Hip replacement cost',status:'Needs agent',age:'18 min',sum:'Asked for a package estimate. AI shared the process; counsellor callback requested for 6 pm.',tr:[]},
- {id:'s4',name:'Snehal Pawar',ch:'Health camp, Hadapsar',lang:'Marathi',intent:'Osteoporosis screening follow-up',status:'Booked',age:'1 h',sum:'Camp lead from Sunday. Booked a bone density test and consult on Wednesday.',tr:[]},
+ {id:'s4',name:'Shwetha Hegde',ch:'Health camp, Banashankari',lang:'Kannada',intent:'Osteoporosis screening follow-up',status:'Booked',age:'1 h',sum:'Camp lead from Sunday. Booked a bone density test and consult on Wednesday.',tr:[]},
  {id:'s5',name:'Kunal Shah',ch:'Meta ad',lang:'English',intent:'Sports injury, ACL',status:'Booked',age:'2 h',sum:'Football injury. AI booked with Dr. Rohan Patil and asked him to bring his MRI.',tr:[]},
- {id:'s6',name:'Lata Gokhale',ch:'WhatsApp',lang:'Marathi',intent:'Reschedule physio',status:'Resolved by AI',age:'3 h',sum:'Moved physio from Thursday to Friday 6 pm. No agent needed.',tr:[]},
+ {id:'s6',name:'Lakshmi Rao',ch:'WhatsApp',lang:'Kannada',intent:'Reschedule physio',status:'Resolved by AI',age:'3 h',sum:'Moved physio from Thursday to Friday 6 pm. No agent needed.',tr:[]},
  {id:'s7',name:'Imran Qureshi',ch:'Phone (IVR)',lang:'Hindi',intent:'Report status',status:'Resolved by AI',age:'3 h',sum:'Voice agent confirmed the X-ray report was ready and sent it to WhatsApp.',tr:[]}
 ]}
 let S=freshState();
@@ -365,7 +364,7 @@ const TOOLS=[
 ];
 function sysPrompt(){const d=new Date();return `You are the WhatsApp assistant of Kaveri Orthopaedic Hospital, a fictional specialist orthopaedic hospital in Bengaluru used in a product demo. You are chatting with Priya Deshmukh, a registered patient verified by her phone number.
 Rules:
-- Reply in the language and script the patient last used (English, Hindi, Marathi or Kannada; Hinglish gets Hinglish). Her preferred language setting is ${LN[S.lang]}.
+- Reply in the language and script the patient last used (English, Hindi or Kannada by default; any other language she writes in too; Hinglish gets Hinglish). Her preferred language setting is ${LN[S.lang]}.
 - WhatsApp style: 1 to 4 short lines, plain text, no markdown, no headings, no tables.
 - Use tools for every slot, booking, appointment or hospital fact. Never invent doctors, times, prices or policies. Doctors: ${Object.entries(DOCS).map(([k,v])=>k+' = '+v.doc).join('; ')}.
 - Offer at most 3 slots at a time. Book or reschedule only after the patient picks an exact slot; then confirm with the reference number.
@@ -424,7 +423,7 @@ function renderDash(){const s=S.sess;
  const C=[['Phone',2650],['WhatsApp',610],['Website',540],['Google',470],['Meta',380],['Health camps',170]];
  $('chan').innerHTML=C.map(([l,v])=>`<div class="row"><span>${l}</span><span class="track"><span class="fill" style="width:${v/C[0][1]*100}%;display:block;background:${l==='Phone'?'var(--acc)':'var(--teal)'}"></span></span><span class="v">${v.toLocaleString('en-IN')}</span></div>`).join('');
  $('sess').innerHTML=[['Conversations',s.convos],['Booked by AI',s.booked],['Rescheduled by AI',s.moved],['Proactive messages',s.outbound],['Handed to team',s.handoff]].map(([l,v])=>`<span>${l} <b>${v}</b></span>`).join('');
- const P=[['Phase 1 · Capture and respond','Weeks 0–8',['WhatsApp assistant in English, Hindi and Marathi','Missed-call and web-lead auto-reply','Unified inbox replaces lead sheets','Booking requests confirmed by agents (no HIS write yet)'],'Depends on: WhatsApp Business API number, template approval, lead-form webhooks.'],
+ const P=[['Phase 1 · Capture and respond','Weeks 0–8',['WhatsApp assistant in English, Hindi and Kannada','Missed-call and web-lead auto-reply','Unified inbox replaces lead sheets','Booking requests confirmed by agents (no HIS write yet)'],'Depends on: WhatsApp Business API number, template approval, lead-form webhooks.'],
   ['Phase 2 · Book and deflect','Months 2–4',['HIS slot read and booking write via adapter','Voice AI for reschedules and FAQs on the IVR','Day-before reminders and self-serve changes'],'Depends on: HIS vendor API access, contact-centre integration, IT bandwidth.'],
   ['Phase 3 · Nurture and prove','Months 4–6',['Past-patient journeys with consent capture','Surgery-advised nurture and counsellor handoff','Source-to-surgery attribution for marketing'],'Depends on: consent records (DPDP), clean patient data, clinical sign-off on content.']];
  $('phases').innerHTML=P.map(([h,w,l,d])=>`<div class="phase"><h3>${h}</h3><div class="w">${w}</div><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul><p>${d}</p></div>`).join('')}
