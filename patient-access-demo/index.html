@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patient access demo</title>
+<meta name="claude:search" content="Working prototype of an AI patient-access solution for a fictional orthopaedic hospital. A patient chats with a multilingual WhatsApp-style assistant that books and reschedules appointments, the care team works a unified enquiry inbox with handoffs, and leadership sees a conversion funnel. Sample data, built as a pre-sales demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4faf8,#081a1c);--card:light-dark(#ffffff,#0f2a2d);--ink:light-dark(#0b2427,#e6f3f1);--mute:light-dark(#4d6a6d,#9fbcbc);--teal:#0e5a5f;--teal2:light-dark(#d8efe9,#163f42);--line:light-dark(#d4e5e1,#24484b);--acc:#ff6a3d;--ok:light-dark(#1b7a4a,#5fd39a);--warn:light-dark(#b3541e,#ffab7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text","Noto Sans Devanagari","Noto Sans Kannada",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display","Noto Sans Devanagari",sans-serif;line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--teal);color:#fff;padding:22px 0 0}
+header h1{font-size:clamp(28px,5vw,44px);font-weight:800}
+header p{margin:8px 0 0;color:#cfe9e4;max-width:70ch;font-size:15px}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav button{flex:none;border:0;background:transparent;color:#cfe9e4;padding:12px 16px;min-height:44px;border-radius:12px 12px 0 0;font-weight:600}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Every patient enquiry, answered and booked</h1>
+    <p>A working prototype of the proposed patient-access layer for a specialist orthopaedic hospital in Bengaluru: an AI assistant in English, Hindi and Marathi (Kannada added in Phase 2), one inbox for the care team, and a funnel view for leadership. The hospital is fictional and every number is sample data.</p>
+    <nav role="tablist">
+      <button role="tab" data-tab="patient" aria-selected="true">Patient</button>
+      <button role="tab" data-tab="inbox" aria-selected="false">Care team inbox <span id="inboxBadge"></span></button>
+      <button role="tab" data-tab="dash" aria-selected="false">Leadership view</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+section.view{display:none;padding:20px 0 40px}section.view.on{display:block}
+.pgrid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--ink);padding:8px 14px;min-height:40px;border-radius:999px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.phone{background:var(--card);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 18px 40px -24px rgba(14,90,95,.45);display:flex;flex-direction:column;height:min(640px,78vh)}
+.ph{background:var(--teal);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.av{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--teal);display:grid;place-items:center;font:800 15px "Red Hat Display",system-ui,sans-serif}
+.ph b{display:block;font-size:16px}.ph small{color:#cfe9e4;font-size:13px}
+.msgs{flex:1;overflow-y:auto;padding:14px 12px;background:light-dark(#eaf3f0,#0a2124);display:flex;flex-direction:column;gap:8px}
+.m{max-width:84%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.45;word-wrap:break-word}
+.m.bot{background:var(--card);align-self:flex-start;border-top-left-radius:4px}
+.m.agent{background:light-dark(#fff3ec,#3a2418);align-self:flex-start;border-top-left-radius:4px}
+.m.pat{background:light-dark(#cdeee3,#1d5a50);align-self:flex-end;border-top-right-radius:4px}
+.m .who{display:block;font-size:12px;font-weight:600;color:var(--acc);margin-bottom:2px}
+.m.sys{align-self:center;background:transparent;color:var(--mute);font-size:13px;text-align:center;padding:2px 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start;max-width:96%}
+.chips button{border:1px solid var(--teal);background:var(--card);color:var(--teal);border-radius:999px;padding:8px 12px;min-height:40px;font-size:14px;font-weight:600}
+:root[data-theme=dark] .chips button{color:#8fd8cf;border-color:#8fd8cf}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chips button{color:#8fd8cf;border-color:#8fd8cf}}
+.typing{align-self:flex-start;color:var(--mute);font-size:13px;padding:4px 8px}
+form.compose{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
+form.compose input{flex:1;font-size:16px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+form.compose button{border:0;background:var(--acc);color:#fff;border-radius:999px;padding:0 18px;min-height:44px;font-weight:600}
+.side h2{font-size:22px;margin:4px 0 10px}
+.sims{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:20px}
+.sims button{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;min-height:44px}
+.sims button b{display:block;font-size:15px}.sims button span{font-size:13px;color:var(--mute)}
+.log{background:var(--card);border:1px solid var(--line);border-radius:14px;max-height:340px;overflow-y:auto}
+.log div{padding:8px 14px;border-bottom:1px solid var(--line);font-size:14px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}
+.log div:last-child{border-bottom:0}.log time{color:var(--mute);font-size:13px}.log b{color:var(--teal)}
+:root[data-theme=dark] .log b{color:#8fd8cf}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .log b{color:#8fd8cf}}
+.log code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+</style>
+<section class="view on" id="v-patient">
+  <div class="wrap pgrid">
+    <div>
+      <div class="bar">
+        <div class="seg" id="langSeg" aria-label="Patient language">
+          <button data-lang="en" aria-pressed="true">English</button>
+          <button data-lang="hi" aria-pressed="false">हिंदी</button>
+          <button data-lang="mr" aria-pressed="false">मराठी</button>
+          <button data-lang="kn" aria-pressed="false" title="Kannada, added in Phase 2">ಕನ್ನಡ</button>
+        </div>
+        <div class="seg" id="modeSeg" aria-label="Assistant engine">
+          <button data-mode="live" aria-pressed="false" id="liveBtn">Live AI</button>
+          <button data-mode="script" aria-pressed="true">Scripted</button>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="ph"><div class="av">KO</div><div><b>Kaveri Ortho · Patient care</b><small id="phSub">WhatsApp · replies instantly</small></div></div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <form class="compose" id="compose"><input id="say" autocomplete="off" placeholder="Type a message" aria-label="Message"><button>Send</button></form>
+      </div>
+      <p class="note" id="modeNote">Scripted mode follows fixed flows and works offline. Live AI uses Claude with tools for slots, bookings and handoff.</p>
+    </div>
+    <div class="side">
+      <h2>Start a patient moment</h2>
+      <div class="sims" id="sims"></div>
+      <h2>Behind the scenes</h2>
+      <div class="log" id="log"></div>
+      <p class="note">Each line is a call the assistant makes to the hospital's systems. In production these go through an HIS adapter and the contact-centre platform's APIs. Here they run against sample data in the page.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.igrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start}
+@media(max-width:860px){.igrid{grid-template-columns:minmax(0,1fr)}}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filters button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px}
+.filters button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.items{display:flex;flex-direction:column;gap:8px}
+.it{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;text-align:left;display:grid;gap:4px;width:100%}
+.it[aria-current=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.it .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.it b{font-size:15px}.it small{color:var(--mute);font-size:13px}
+.st{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--teal2);white-space:nowrap}
+.st.need{background:var(--acc);color:#fff}.st.done{color:var(--ok)}
+.det{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.det h3{font-size:22px}.det .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:6px 0 12px}
+.sum{background:var(--teal2);border-radius:12px;padding:10px 12px;font-size:15px;margin-bottom:12px}
+.sum b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.tr{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;background:var(--bg);border-radius:12px;padding:10px;margin-bottom:12px}
+.det form{display:flex;gap:8px;flex-wrap:wrap}.det form input{flex:1 1 200px;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.det form button,.btn{border:0;background:var(--teal);color:#fff;border-radius:12px;padding:0 16px;min-height:44px;font-weight:600}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#inboxBadge:not(:empty){background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:4px}
+</style>
+<section class="view" id="v-inbox">
+  <div class="wrap igrid">
+    <div>
+      <div class="filters" id="filters"></div>
+      <div class="items" id="items"></div>
+      <p class="note">Sample enquiries from all channels in one queue: website forms, Google and Meta lead forms, health camps, missed calls and WhatsApp. Today these live in separate sheets.</p>
+    </div>
+    <div class="det" id="det"></div>
+  </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0 22px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.k .n{font:800 38px/1 "Red Hat Display",system-ui,sans-serif;color:var(--teal);margin:6px 0}
+:root[data-theme=dark] .k .n{color:#8fd8cf}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .k .n{color:#8fd8cf}}
+.k .l{font-size:14px;font-weight:600}.k .d{font-size:13px;color:var(--mute)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h2{font-size:22px;margin-bottom:4px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.track{background:var(--teal2);border-radius:6px;height:26px;position:relative}
+.fill{background:var(--teal);height:100%;border-radius:6px;transition:width .5s}
+.row .v{text-align:right;font-weight:600}.drop{font-size:12px;color:var(--warn);margin:-4px 0 0 calc(9em + 10px)}
+.live{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.live span{background:var(--teal2);border-radius:999px;padding:6px 12px;font-size:14px}
+.live b{color:var(--acc)}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:20px}
+.phase{border-top:6px solid var(--teal);background:var(--card);border-radius:0 0 16px 16px;padding:14px 16px;border-inline:1px solid var(--line);border-bottom:1px solid var(--line)}
+.phase:nth-child(2){border-top-color:#3c9a8f}.phase:nth-child(3){border-top-color:var(--acc)}
+.phase h3{font-size:18px}.phase .w{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.phase ul{margin:0;padding-left:18px;font-size:14px}.phase p{font-size:13px;margin:8px 0 0}
+</style>
+<section class="view" id="v-dash">
+  <div class="wrap">
+    <h2 style="font-size:clamp(24px,4vw,34px)">Where enquiries convert, and where they leak</h2>
+    <p class="note">Illustrative 30-day view with sample figures and pilot targets, not results. Real baselines come from discovery: call logs, lead sheets and HIS bookings.</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="dgrid">
+      <div class="panel"><h2>Enquiry to surgery funnel</h2><p class="note">All channels, last 30 days. The red notes show the drop at each stage.</p><div id="funnel"></div></div>
+      <div class="panel"><h2>Enquiries by channel</h2><p class="note">Phone still dominates. The goal is to move routine calls to self-serve.</p><div id="chan"></div>
+        <h2 style="margin-top:18px">This demo session</h2><div class="live" id="sess"></div></div>
+    </div>
+    <div class="phases" id="phases"></div>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const now=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+
+const DOCS={
+ knee:{doc:'Dr. Anand Kulkarni',times:['09:30','11:00','12:30','16:00']},
+ spine:{doc:'Dr. Meera Joshi',times:['10:00','12:00','15:30']},
+ sports:{doc:'Dr. Rohan Patil',times:['09:00','11:30','17:00']},
+ shoulder:{doc:'Dr. Sana Shaikh',times:['10:30','14:00','16:30']},
+ paeds:{doc:'Dr. Vikram Deshpande',times:['10:00','13:00']},
+ physio:{doc:'Rehab unit (physiotherapy)',times:['08:00','09:00','17:00','18:00']}
+};
+const T={
+ greet:{en:"Namaste! I'm the Kaveri Ortho assistant. How can I help you today?",hi:"नमस्ते! मैं कावेरी ऑर्थो की सहायक हूँ। आज मैं आपकी कैसे मदद कर सकती हूँ?",mr:"नमस्कार! मी कावेरी ऑर्थोची सहाय्यक आहे. आज मी तुम्हाला कशी मदत करू?",kn:"ನಮಸ್ಕಾರ! ನಾನು ಕಾವೇರಿ ಆರ್ಥೋ ಸಹಾಯಕಿ. ಇಂದು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?"},
+ book:{en:"Book appointment",hi:"अपॉइंटमेंट बुक करें",mr:"अपॉइंटमेंट बुक करा",kn:"ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ"},
+ resched:{en:"Change my appointment",hi:"मेरी अपॉइंटमेंट बदलें",mr:"माझी अपॉइंटमेंट बदला",kn:"ನನ್ನ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬದಲಿಸಿ"},
+ timings:{en:"Timings & location",hi:"समय और पता",mr:"वेळ आणि पत्ता",kn:"ಸಮಯ ಮತ್ತು ವಿಳಾಸ"},
+ insurance:{en:"Insurance & cashless",hi:"बीमा और कैशलेस",mr:"विमा आणि कॅशलेस",kn:"ವಿಮೆ ಮತ್ತು ಕ್ಯಾಶ್‌ಲೆಸ್"},
+ reports:{en:"Reports & bills",hi:"रिपोर्ट और बिल",mr:"रिपोर्ट आणि बिल",kn:"ವರದಿಗಳು ಮತ್ತು ಬಿಲ್"},
+ human:{en:"Talk to a person",hi:"किसी व्यक्ति से बात करें",mr:"व्यक्तीशी बोला",kn:"ಸಿಬ್ಬಂದಿಯೊಂದಿಗೆ ಮಾತನಾಡಿ"},
+ askSpec:{en:"Sure. What is the concern?",hi:"ज़रूर। किस समस्या के लिए?",mr:"नक्की. कोणत्या त्रासासाठी?",kn:"ಖಂಡಿತ. ಯಾವ ತೊಂದರೆಗಾಗಿ?"},
+ knee:{en:"Knee & hip",hi:"घुटना और कूल्हा",mr:"गुडघा आणि खुबा",kn:"ಮೊಣಕಾಲು ಮತ್ತು ಸೊಂಟ"},
+ spine:{en:"Back & spine",hi:"कमर और रीढ़",mr:"पाठ आणि मणका",kn:"ಬೆನ್ನು ಮತ್ತು ಬೆನ್ನುಮೂಳೆ"},
+ sports:{en:"Sports injury",hi:"खेल की चोट",mr:"खेळातील दुखापत",kn:"ಕ್ರೀಡಾ ಗಾಯ"},
+ shoulder:{en:"Shoulder & elbow",hi:"कंधा और कोहनी",mr:"खांदा आणि कोपर",kn:"ಭುಜ ಮತ್ತು ಮೊಣಕೈ"},
+ paeds:{en:"Child's bones",hi:"बच्चों की हड्डियाँ",mr:"मुलांची हाडे",kn:"ಮಕ್ಕಳ ಮೂಳೆಗಳು"},
+ physio:{en:"Physiotherapy",hi:"फिज़ियोथेरेपी",mr:"फिजिओथेरपी",kn:"ಫಿಸಿಯೋಥೆರಪಿ"},
+ slotsFor:{en:"Next available with {doc}:",hi:"{doc} के अगले उपलब्ध समय:",mr:"{doc} यांच्या पुढील उपलब्ध वेळा:",kn:"{doc} ಅವರ ಮುಂದಿನ ಲಭ್ಯ ಸಮಯಗಳು:"},
+ other:{en:"Other times",hi:"दूसरा समय",mr:"दुसरी वेळ",kn:"ಬೇರೆ ಸಮಯ"},
+ confirmQ:{en:"Book {slot} with {doc}?",hi:"{doc} के साथ {slot} बुक करें?",mr:"{doc} यांच्यासोबत {slot} बुक करू?",kn:"{doc} ಅವರೊಂದಿಗೆ {slot} ಬುಕ್ ಮಾಡಲೇ?"},
+ moveQ:{en:"Move your appointment to {slot}?",hi:"अपॉइंटमेंट {slot} पर बदलें?",mr:"अपॉइंटमेंट {slot} ला बदलू?",kn:"ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಅನ್ನು {slot} ಗೆ ಬದಲಿಸಲೇ?"},
+ yes:{en:"Yes, confirm",hi:"हाँ, पक्का करें",mr:"हो, निश्चित करा",kn:"ಹೌದು, ಖಚಿತಪಡಿಸಿ"},
+ booked:{en:"Confirmed: {doc}, {slot}. Ref {ref}.\nPlease come 15 minutes early with any old X-rays or MRI. We'll remind you a day before. Reply CHANGE anytime.",hi:"पक्का हो गया: {doc}, {slot}। रेफ़ {ref}।\nकृपया पुराने एक्स-रे या MRI के साथ 15 मिनट पहले आएँ। एक दिन पहले रिमाइंडर भेजेंगे। बदलने के लिए कभी भी CHANGE लिखें।",mr:"निश्चित झाले: {doc}, {slot}. संदर्भ {ref}.\nकृपया जुने एक्स-रे किंवा MRI घेऊन 15 मिनिटे आधी या. एक दिवस आधी आठवण पाठवू. बदलण्यासाठी कधीही CHANGE लिहा.",kn:"ಖಚಿತವಾಗಿದೆ: {doc}, {slot}. ಉಲ್ಲೇಖ {ref}.\nದಯವಿಟ್ಟು ಹಳೆಯ ಎಕ್ಸ್-ರೇ ಅಥವಾ MRI ಜೊತೆಗೆ 15 ನಿಮಿಷ ಮುಂಚಿತವಾಗಿ ಬನ್ನಿ. ಒಂದು ದಿನ ಮುಂಚೆ ನೆನಪಿಸುತ್ತೇವೆ. ಬದಲಿಸಲು ಯಾವಾಗ ಬೇಕಾದರೂ CHANGE ಎಂದು ಬರೆಯಿರಿ."},
+ yourAppt:{en:"You're booked with {doc} on {slot}. Pick a new time:",hi:"आपकी अपॉइंटमेंट {doc} के साथ {slot} पर है। नया समय चुनें:",mr:"तुमची अपॉइंटमेंट {doc} यांच्यासोबत {slot} ला आहे. नवीन वेळ निवडा:",kn:"ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ {doc} ಅವರೊಂದಿಗೆ {slot} ಕ್ಕೆ ಇದೆ. ಹೊಸ ಸಮಯ ಆಯ್ಕೆಮಾಡಿ:"},
+ noAppt:{en:"I couldn't find an upcoming appointment on this number. Shall I book one?",hi:"इस नंबर पर कोई आगामी अपॉइंटमेंट नहीं मिली। नई बुक करूँ?",mr:"या नंबरवर पुढील अपॉइंटमेंट सापडली नाही. नवीन बुक करू?",kn:"ಈ ಸಂಖ್ಯೆಯಲ್ಲಿ ಮುಂಬರುವ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಸಿಗಲಿಲ್ಲ. ಹೊಸದನ್ನು ಬುಕ್ ಮಾಡಲೇ?"},
+ moved:{en:"Done. Moved to {slot} with {doc}. Ref {ref}. Your old slot is now free for another patient.",hi:"हो गया। {doc} के साथ {slot} पर बदल दिया। रेफ़ {ref}। पुराना समय अब दूसरे मरीज़ के लिए खाली है।",mr:"झाले. {doc} यांच्यासोबत {slot} ला बदलले. संदर्भ {ref}. जुनी वेळ आता दुसऱ्या रुग्णासाठी मोकळी आहे.",kn:"ಆಯಿತು. {doc} ಅವರೊಂದಿಗೆ {slot} ಗೆ ಬದಲಿಸಲಾಗಿದೆ. ಉಲ್ಲೇಖ {ref}. ಹಳೆಯ ಸಮಯ ಈಗ ಇನ್ನೊಬ್ಬ ರೋಗಿಗೆ ಲಭ್ಯವಿದೆ."},
+ timingsA:{en:"OPD: Mon–Sat, 9 am–6 pm. Emergency and trauma: open 24x7.\nAddress: 12 Lakeview Road, Jayanagar, Bengaluru (demo). Parking at Gate 2.",hi:"OPD: सोम–शनि, सुबह 9 से शाम 6। इमरजेंसी और ट्रॉमा: 24x7 खुला।\nपता: 12 लेकव्यू रोड, जयनगर, बेंगलुरु (डेमो)। पार्किंग गेट 2 पर।",mr:"OPD: सोम–शनि, सकाळी 9 ते संध्याकाळी 6. आपत्कालीन आणि ट्रॉमा: 24x7 सुरू.\nपत्ता: 12 लेकव्ह्यू रोड, जयनगर, बेंगळुरू (डेमो). पार्किंग गेट 2 जवळ.",kn:"OPD: ಸೋಮ–ಶನಿ, ಬೆಳಿಗ್ಗೆ 9 ರಿಂದ ಸಂಜೆ 6. ತುರ್ತು ಮತ್ತು ಟ್ರಾಮಾ: 24x7 ತೆರೆದಿರುತ್ತದೆ.\nವಿಳಾಸ: 12 ಲೇಕ್‌ವ್ಯೂ ರಸ್ತೆ, ಜಯನಗರ, ಬೆಂಗಳೂರು (ಡೆಮೊ). ಪಾರ್ಕಿಂಗ್ ಗೇಟ್ 2 ರಲ್ಲಿ."},
+ insuranceA:{en:"We're cashless with most major insurers and TPAs. Tell me your insurer's name and I'll check. For surgery, a counsellor shares a written estimate after the consultation.",hi:"हम ज़्यादातर बड़ी बीमा कंपनियों और TPA के साथ कैशलेस हैं। अपनी बीमा कंपनी का नाम बताइए, मैं जाँच कर दूँगी। सर्जरी के लिए परामर्श के बाद काउंसलर लिखित अनुमान देंगे।",mr:"आम्ही बहुतेक मोठ्या विमा कंपन्या आणि TPA सोबत कॅशलेस आहोत. तुमच्या विमा कंपनीचे नाव सांगा, मी तपासते. शस्त्रक्रियेसाठी सल्ल्यानंतर समुपदेशक लेखी अंदाज देतील.",kn:"ಹೆಚ್ಚಿನ ಪ್ರಮುಖ ವಿಮಾ ಕಂಪನಿಗಳು ಮತ್ತು TPA ಗಳೊಂದಿಗೆ ನಮ್ಮಲ್ಲಿ ಕ್ಯಾಶ್‌ಲೆಸ್ ಸೌಲಭ್ಯವಿದೆ. ನಿಮ್ಮ ವಿಮಾ ಕಂಪನಿಯ ಹೆಸರು ತಿಳಿಸಿ, ನಾನು ಪರಿಶೀಲಿಸುತ್ತೇನೆ. ಶಸ್ತ್ರಚಿಕಿತ್ಸೆಗೆ, ಸಮಾಲೋಚನೆಯ ನಂತರ ಸಲಹೆಗಾರರು ಲಿಖಿತ ಅಂದಾಜು ನೀಡುತ್ತಾರೆ."},
+ reportsA:{en:"Test reports come to this chat within 24 hours. For a bill copy or a billing question, I'll connect you to the billing desk.",hi:"टेस्ट रिपोर्ट 24 घंटे में इसी चैट पर आती है। बिल की कॉपी या बिलिंग सवाल के लिए मैं आपको बिलिंग डेस्क से जोड़ दूँगी।",mr:"तपासणीचे रिपोर्ट 24 तासांत याच चॅटवर येतात. बिलाची प्रत किंवा बिलिंगच्या प्रश्नासाठी मी तुम्हाला बिलिंग डेस्कशी जोडते.",kn:"ಪರೀಕ್ಷಾ ವರದಿಗಳು 24 ಗಂಟೆಗಳಲ್ಲಿ ಇದೇ ಚಾಟ್‌ಗೆ ಬರುತ್ತವೆ. ಬಿಲ್ ಪ್ರತಿ ಅಥವಾ ಬಿಲ್ಲಿಂಗ್ ಪ್ರಶ್ನೆಗೆ ನಿಮ್ಮನ್ನು ಬಿಲ್ಲಿಂಗ್ ವಿಭಾಗಕ್ಕೆ ಸಂಪರ್ಕಿಸುತ್ತೇನೆ."},
+ handoff:{en:"Connecting you to our patient care team. Someone will reply right here within 10 minutes (9 am–8 pm), and you won't need to repeat yourself.",hi:"आपको हमारी पेशेंट केयर टीम से जोड़ रही हूँ। 10 मिनट में कोई यहीं जवाब देगा (सुबह 9 से रात 8), आपको बात दोहरानी नहीं पड़ेगी।",mr:"तुम्हाला आमच्या पेशंट केअर टीमशी जोडत आहे. 10 मिनिटांत कोणीतरी इथेच उत्तर देईल (सकाळी 9 ते रात्री 8), तुम्हाला पुन्हा सांगावे लागणार नाही.",kn:"ನಿಮ್ಮನ್ನು ನಮ್ಮ ರೋಗಿ ಆರೈಕೆ ತಂಡಕ್ಕೆ ಸಂಪರ್ಕಿಸುತ್ತಿದ್ದೇನೆ. 10 ನಿಮಿಷಗಳಲ್ಲಿ ಯಾರಾದರೂ ಇಲ್ಲೇ ಉತ್ತರಿಸುತ್ತಾರೆ (ಬೆಳಿಗ್ಗೆ 9 ರಿಂದ ರಾತ್ರಿ 8). ನೀವು ಮತ್ತೆ ಹೇಳಬೇಕಾಗಿಲ್ಲ."},
+ fallback:{en:"Sorry, I didn't get that. Pick an option or say it another way.",hi:"माफ़ कीजिए, मैं समझ नहीं पाई। कोई विकल्प चुनें या दूसरे शब्दों में लिखें।",mr:"माफ करा, मला समजले नाही. पर्याय निवडा किंवा वेगळ्या शब्दांत लिहा.",kn:"ಕ್ಷಮಿಸಿ, ನನಗೆ ಅರ್ಥವಾಗಲಿಲ್ಲ. ಒಂದು ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ ಅಥವಾ ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಬರೆಯಿರಿ."},
+ emergency:{en:"If this is an emergency (a bad fall or injury, can't move a limb, heavy bleeding), please call 108 or come to our 24x7 Emergency now. I'm alerting our team as well.",hi:"अगर यह इमरजेंसी है (गंभीर चोट, हाथ-पैर हिल नहीं रहा, ज़्यादा खून), तो तुरंत 108 पर कॉल करें या हमारी 24x7 इमरजेंसी में आएँ। मैं टीम को भी सूचित कर रही हूँ।",mr:"हे आपत्कालीन असेल (गंभीर दुखापत, हात-पाय हलत नाही, जास्त रक्तस्राव), तर लगेच 108 ला कॉल करा किंवा आमच्या 24x7 आपत्कालीन विभागात या. मी टीमलाही कळवत आहे.",kn:"ಇದು ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಾಗಿದ್ದರೆ (ಗಂಭೀರ ಗಾಯ, ಕೈ-ಕಾಲು ಅಲುಗಾಡಿಸಲು ಆಗದಿರುವುದು, ಹೆಚ್ಚು ರಕ್ತಸ್ರಾವ), ತಕ್ಷಣ 108 ಗೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ನಮ್ಮ 24x7 ತುರ್ತು ವಿಭಾಗಕ್ಕೆ ಬನ್ನಿ. ನಾನು ತಂಡಕ್ಕೂ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ."},
+ missed:{en:"Hi Priya, we missed your call to Kaveri Ortho a moment ago. Sorry about that. I can help right here:",hi:"नमस्ते प्रिया, अभी आपकी कॉल छूट गई, माफ़ कीजिए। मैं यहीं मदद कर सकती हूँ:",mr:"नमस्कार प्रिया, आत्ता तुमचा कॉल घेता आला नाही, माफ करा. मी इथेच मदत करू शकते:",kn:"ನಮಸ್ಕಾರ ಪ್ರಿಯಾ, ಈಗಷ್ಟೇ ನಿಮ್ಮ ಕರೆ ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ, ಕ್ಷಮಿಸಿ. ನಾನು ಇಲ್ಲೇ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ:"},
+ web:{en:"Hi Priya, thanks for your enquiry on our website about knee pain. Would you like the next free slots with our knee specialist?",hi:"नमस्ते प्रिया, घुटने के दर्द के बारे में वेबसाइट पर पूछताछ के लिए धन्यवाद। क्या आप हमारे घुटना विशेषज्ञ के अगले खाली समय देखना चाहेंगी?",mr:"नमस्कार प्रिया, गुडघेदुखीबद्दल वेबसाइटवर चौकशी केल्याबद्दल धन्यवाद. आमच्या गुडघा तज्ञांच्या पुढील मोकळ्या वेळा पाहायच्या का?",kn:"ನಮಸ್ಕಾರ ಪ್ರಿಯಾ, ಮೊಣಕಾಲು ನೋವಿನ ಬಗ್ಗೆ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ವಿಚಾರಿಸಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ನಮ್ಮ ಮೊಣಕಾಲು ತಜ್ಞರ ಮುಂದಿನ ಲಭ್ಯ ಸಮಯಗಳನ್ನು ನೋಡಬೇಕೇ?"},
+ showSlots:{en:"Show slots",hi:"समय दिखाएँ",mr:"वेळा दाखवा",kn:"ಸಮಯಗಳನ್ನು ತೋರಿಸಿ"},
+ postop:{en:"Hi Priya, it's been 6 weeks since your knee surgery. Your follow-up review with Dr. Anand Kulkarni is due. Shall I book it? (Reply STOP to opt out of reminders.)",hi:"नमस्ते प्रिया, आपकी घुटने की सर्जरी को 6 हफ़्ते हो गए। डॉ. आनंद कुलकर्णी के साथ फ़ॉलो-अप का समय है। बुक करूँ? (रिमाइंडर बंद करने के लिए STOP लिखें।)",mr:"नमस्कार प्रिया, तुमच्या गुडघ्याच्या शस्त्रक्रियेला 6 आठवडे झाले. डॉ. आनंद कुलकर्णी यांच्याकडे फॉलो-अप तपासणीची वेळ झाली आहे. बुक करू? (आठवणी बंद करण्यासाठी STOP लिहा.)",kn:"ನಮಸ್ಕಾರ ಪ್ರಿಯಾ, ನಿಮ್ಮ ಮೊಣಕಾಲು ಶಸ್ತ್ರಚಿಕಿತ್ಸೆಯಾಗಿ 6 ವಾರಗಳಾಗಿವೆ. ಡಾ. ಆನಂದ್ ಕುಲಕರ್ಣಿ ಅವರೊಂದಿಗೆ ಫಾಲೋ-ಅಪ್ ಪರೀಕ್ಷೆಯ ಸಮಯವಾಗಿದೆ. ಬುಕ್ ಮಾಡಲೇ? (ನೆನಪಿನ ಸಂದೇಶಗಳನ್ನು ನಿಲ್ಲಿಸಲು STOP ಎಂದು ಬರೆಯಿರಿ.)"},
+ bookIt:{en:"Yes, book it",hi:"हाँ, बुक करें",mr:"हो, बुक करा",kn:"ಹೌದು, ಬುಕ್ ಮಾಡಿ"},
+ remind:{en:"Reminder: you're seeing {doc} on {slot}. Reply 1 to confirm, 2 to change.",hi:"रिमाइंडर: {slot} पर {doc} से मिलना है। पक्का करने के लिए 1, बदलने के लिए 2 लिखें।",mr:"आठवण: {slot} ला {doc} यांची भेट आहे. निश्चित करण्यासाठी 1, बदलण्यासाठी 2 लिहा.",kn:"ನೆನಪು: {slot} ಕ್ಕೆ {doc} ಅವರ ಭೇಟಿ ಇದೆ. ಖಚಿತಪಡಿಸಲು 1, ಬದಲಿಸಲು 2 ಎಂದು ಬರೆಯಿರಿ."},
+ c1:{en:"1 Confirm",hi:"1 पक्का",mr:"1 निश्चित",kn:"1 ಖಚಿತ"},c2:{en:"2 Change",hi:"2 बदलें",mr:"2 बदला",kn:"2 ಬದಲಿಸಿ"},
+ seeYou:{en:"Thank you. See you then.",hi:"धन्यवाद। मिलते हैं।",mr:"धन्यवाद. भेटू.",kn:"ಧನ್ಯವಾದಗಳು. ಭೇಟಿಯಾಗೋಣ."},
+ stopA:{en:"Done. You won't get reminder messages. You can still message us anytime.",hi:"ठीक है। अब आपको रिमाइंडर संदेश नहीं मिलेंगे। आप कभी भी हमें संदेश भेज सकती हैं।",mr:"ठीक आहे. आता आठवणीचे संदेश येणार नाहीत. तुम्ही कधीही संदेश पाठवू शकता.",kn:"ಸರಿ. ಇನ್ನು ಮುಂದೆ ನೆನಪಿನ ಸಂದೇಶಗಳು ಬರುವುದಿಲ್ಲ. ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ನಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸಬಹುದು."}
+};
+const LN={en:'English',hi:'Hindi',mr:'Marathi',kn:'Kannada'};
+const tr=(k,v={})=>(T[k][S.lang]||T[k].en).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
+
+// slots
+const DAYS=(()=>{const o=[];let d=new Date();d.setHours(0,0,0,0);while(o.length<6){d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);if(d.getDay()!==0)o.push(d)}return o})();
+const fmtDay=i=>DAYS[i].toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const fmtT=t=>{let[h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+':'+pad(m)+' '+ap};
+const slotLabel=id=>{const[,di,t]=id.split('|');return fmtDay(+di)+', '+fmtT(t)};
+const specOf=id=>id.split('|')[0];
+
+function freshState(){return{lang:'en',mode:'script',chat:[],flow:{},misses:0,
+ taken:{'knee|1|11:00':1,'knee|0|09:30':1,'spine|0|10:00':1,'sports|0|09:00':1,'knee|2|09:30':1,'shoulder|0|10:30':1},
+ appts:[{id:'A-2741',slot:'knee|1|11:00',status:'booked'}],
+ inbox:sampleInbox(),sel:'live',filter:'all',log:[],
+ sess:{convos:0,booked:0,moved:0,handoff:0,outbound:0}}}
+function sampleInbox(){return[
+ {id:'s1',name:'Rahul Kadam',ch:'Missed call',lang:'Marathi',intent:'Knee pain, wants first consult',status:'Needs agent',age:'4 min',sum:'Called twice during lunch peak, not answered. Auto WhatsApp sent, no reply yet. Prefers Marathi.',tr:[]},
+ {id:'s2',name:'Fatima Sayed',ch:'Website form',lang:'English',intent:'Second opinion, spine surgery',status:'AI handling',age:'7 min',sum:'Uploaded MRI. Asking about Dr. Meera Joshi availability and cashless with her insurer.',tr:[]},
+ {id:'s3',name:'Arun Mehta',ch:'Google lead form',lang:'Hindi',intent:'Hip replacement cost',status:'Needs agent',age:'18 min',sum:'Asked for a package estimate. AI shared the process; counsellor callback requested for 6 pm.',tr:[]},
+ {id:'s4',name:'Snehal Pawar',ch:'Health camp, Hadapsar',lang:'Marathi',intent:'Osteoporosis screening follow-up',status:'Booked',age:'1 h',sum:'Camp lead from Sunday. Booked a bone density test and consult on Wednesday.',tr:[]},
+ {id:'s5',name:'Kunal Shah',ch:'Meta ad',lang:'English',intent:'Sports injury, ACL',status:'Booked',age:'2 h',sum:'Football injury. AI booked with Dr. Rohan Patil and asked him to bring his MRI.',tr:[]},
+ {id:'s6',name:'Lata Gokhale',ch:'WhatsApp',lang:'Marathi',intent:'Reschedule physio',status:'Resolved by AI',age:'3 h',sum:'Moved physio from Thursday to Friday 6 pm. No agent needed.',tr:[]},
+ {id:'s7',name:'Imran Qureshi',ch:'Phone (IVR)',lang:'Hindi',intent:'Report status',status:'Resolved by AI',age:'3 h',sum:'Voice agent confirmed the X-ray report was ready and sent it to WhatsApp.',tr:[]}
+]}
+let S=freshState();
+
+const isFree=id=>!S.taken[id];
+function freeSlots(spec,skip=0,n=3){const o=[];DOCS[spec].times.forEach(()=>{});for(let d=0;d<DAYS.length;d++)for(const t of DOCS[spec].times){const id=spec+'|'+d+'|'+t;if(isFree(id))o.push(id)}return o.slice(skip,skip+n)}
+const ref=()=>'KO-'+Math.floor(1000+Math.random()*9000);
+function log(kind,detail){S.log.unshift({t:now(),kind,detail});S.log=S.log.slice(0,60);renderLog()}
+
+// hospital "systems"
+const SYS={
+ search(spec,skip=0){const r=freeSlots(spec,skip,4);log('search_slots',`HIS GET /slots?speciality=${spec} → ${r.length} free`);return r},
+ book(slot){if(!isFree(slot))return{error:'slot_taken'};S.taken[slot]=1;const a={id:ref(),slot,status:'booked'};S.appts.push(a);S.sess.booked++;log('book_appointment',`HIS POST /appointments ${a.id} · ${DOCS[specOf(slot)].doc} · ${slotLabel(slot)}`);upd('Booked','Appointment booked',`Booked ${DOCS[specOf(slot)].doc}, ${slotLabel(slot)} (${a.id}).`);return a},
+ mine(){return S.appts.filter(a=>a.status==='booked')},
+ move(aid,slot){const a=S.appts.find(x=>x.id===aid&&x.status==='booked');if(!a)return{error:'not_found'};if(!isFree(slot))return{error:'slot_taken'};delete S.taken[a.slot];S.taken[slot]=1;const old=a.slot;a.slot=slot;a.id=ref();S.sess.moved++;log('reschedule_appointment',`HIS PATCH /appointments · ${slotLabel(old)} → ${slotLabel(slot)} · old slot released`);upd('Resolved by AI','Rescheduled',`Moved from ${slotLabel(old)} to ${slotLabel(slot)}. No agent needed.`);return a},
+ cancel(aid){const a=S.appts.find(x=>x.id===aid&&x.status==='booked');if(!a)return{error:'not_found'};a.status='cancelled';delete S.taken[a.slot];log('cancel_appointment',`HIS DELETE /appointments/${aid} · slot released`);upd('Resolved by AI','Cancelled',`Cancelled ${slotLabel(a.slot)}.`);return{ok:true}},
+ handoff(reason,summary,urgent){S.sess.handoff++;log('handoff_to_team',`Contact-centre API: ticket created${urgent?' (URGENT)':''} · ${reason}`);upd('Needs agent',reason,summary,urgent);return{ok:true,sla_minutes:urgent?2:10}}
+};
+const KB={
+ timings_location:'OPD Mon–Sat 9 am–6 pm. Emergency and trauma open 24x7. 12 Lakeview Road, Jayanagar, Bengaluru (demo address). Parking at Gate 2.',
+ insurance_cashless:'Cashless with most major insurers and TPAs (demo: Star Health, HDFC ERGO, ICICI Lombard, Niva Bupa, CGHS listed). For surgery, a counsellor shares a written estimate after consultation and helps with pre-authorisation.',
+ reports_bills:'Test reports are sent on WhatsApp within 24 hours. Bill copies and billing disputes go to the billing desk (hand off).',
+ preparation:'Arrive 15 minutes early. Bring old X-rays, MRI or CT, prescriptions and an insurance card. Wear loose clothing for knee or shoulder exams.',
+ consultation_fee:'Specialist consultation ₹800 (demo figure). Surgery package prices are not quoted in chat; a counsellor gives a written estimate after the consult.'
+};
+
+// inbox sync for the live conversation
+function liveItem(){let it=S.inbox.find(i=>i.id==='live');if(!it){it={id:'live',name:'Priya Deshmukh',ch:'WhatsApp',lang:LN[S.lang],intent:'New conversation',status:'AI handling',age:'now',sum:'Conversation in progress with the AI assistant.',tr:null,live:1};S.inbox.unshift(it);S.sess.convos++;log('inbox','Conversation added to the unified inbox')}it.lang=LN[S.lang];return it}
+function upd(status,intent,sum,urgent){const it=liveItem();it.status=status;it.intent=intent;it.sum=sum;it.age='now';it.urgent=!!urgent;renderInbox();renderDash()}
+
+// chat
+function push(who,text,chips){S.chat.push({who,text,chips:chips||null,t:now()});renderChat()}
+const menuChips=()=>['book','resched','timings','insurance','reports','human'].map(k=>({label:tr(k),act:k}));
+const specChips=()=>Object.keys(DOCS).map(k=>({label:tr(k),act:'spec:'+k}));
+function bot(text,chips){push('bot',text,chips)}
+
+function detect(t){
+ const s=t.toLowerCase(),has=a=>a.some(w=>s.includes(w));
+ if(/^\s*stop\s*$/.test(s))return'stop';
+ if(/^\s*1\b/.test(s)&&S.flow.remind)return'c1';
+ if(/^\s*2\b/.test(s)&&S.flow.remind)return'resched';
+ if(has(['ತುರ್ತು','ಅಪಘಾತ','ರಕ್ತ','emergency','bleeding','accident','fell ','fall ',"can't move",'cannot move','इमरजेंसी','दुर्घटना','खून','अपघात','आपत्कालीन','रक्त']))return'emergency';
+ if(has(['ಬದಲಿಸ','ರದ್ದು','ಮುಂದೂಡ','reschedul','change','postpone','shift','move','cancel','बदल','रद्द','पुढे ढकल']))return'resched';
+ let sp=null;for(const[k,ws]of Object.entries({knee:['ಮೊಣಕಾಲ','ಸೊಂಟ','knee','hip','joint','घुटन','गुडघ','कूल्ह','खुबा','सांधे'],spine:['ಬೆನ್ನು','ಕುತ್ತಿಗೆ','back','spine','neck','कमर','रीढ़','पाठ','मणक','गर्दन','मान'],sports:['ಕ್ರೀಡ','sport','ligament','acl','menisc','खेल','खेळ'],shoulder:['ಭುಜ','ಮೊಣಕೈ','shoulder','elbow','कंध','कोहनी','खांद','कोपर'],paeds:['ಮಗು','ಮಕ್ಕಳ','child','kid','son','daughter','बच्च','मुल'],physio:['ಫಿಸಿಯೋ','physio','rehab','फिज़ियो','फिजिओ']}))if(has(ws)){sp=k;break}
+ if(sp)return'spec:'+sp;
+ if(has(['ಅಪಾಯಿಂಟ್','ಬುಕ್','ವೈದ್ಯ','ಹೌದು','book','appointment','appoint','consult','doctor','slot','अपॉइंटमेंट','बुक','डॉक्टर','भेट','दिखाना','yes','हाँ','हो']))return S.flow.pending||'book';
+ if(has(['ವಿಮೆ','ಕ್ಯಾಶ್','insurance','cashless','tpa','mediclaim','claim','बीमा','विमा','कैशलेस','कॅशलेस']))return'insurance';
+ if(has(['ವರದಿ','ಬಿಲ್','report','bill','invoice','रिपोर्ट','बिल']))return'reports';
+ if(has(['ವಿಳಾಸ','ಎಲ್ಲಿ','ಸಮಯ ಮತ್ತು','timing','open','address','location','where','parking','direction','समय','पता','वेळ','पत्ता','कहाँ','कुठे']))return'timings';
+ if(has(['ಸಿಬ್ಬಂದಿ','ಮಾತನಾಡ','ವ್ಯಕ್ತಿ','human','agent','person','call me','callback','talk','representative','व्यक्ति','बात','व्यक्ती','बोलायच']))return'human';
+ if(has(['ನಮಸ್ಕಾರ','hi','hello','namaste','नमस्ते','नमस्कार']))return'menu';
+ return null;
+}
+
+function act(a){
+ const[k,arg]=a.split(/:(.*)/s);
+ if(k!=='slot'&&k!=='confirm'&&k!=='more')S.flow.pending=null;
+ switch(k){
+ case'menu':bot(tr('greet'),menuChips());break;
+ case'book':S.flow.mode='book';bot(tr('askSpec'),specChips());break;
+ case'spec':{S.flow.spec=arg;S.flow.skip=0;if(!S.flow.mode)S.flow.mode='book';showSlots();break}
+ case'more':S.flow.skip=(S.flow.skip||0)+3;showSlots();break;
+ case'slot':{const q=S.flow.mode==='resched'?tr('moveQ',{slot:slotLabel(arg)}):tr('confirmQ',{slot:slotLabel(arg),doc:DOCS[specOf(arg)].doc});bot(q,[{label:tr('yes'),act:'confirm:'+arg},{label:tr('other'),act:'more:'+specOf(arg)}]);break}
+ case'confirm':{
+  if(S.flow.mode==='resched'&&S.flow.aid){const r=SYS.move(S.flow.aid,arg);if(r.error){bot(tr('fallback'));break}bot(tr('moved',{slot:slotLabel(arg),doc:DOCS[specOf(arg)].doc,ref:r.id}))}
+  else{const r=SYS.book(arg);if(r.error){bot(tr('fallback'));break}bot(tr('booked',{slot:slotLabel(arg),doc:DOCS[specOf(arg)].doc,ref:r.id}))}
+  S.flow={};break}
+ case'resched':{const m=SYS.mine();log('get_my_appointments',`HIS GET /appointments?phone=••210 → ${m.length} upcoming`);if(!m.length){bot(tr('noAppt'),[{label:tr('book'),act:'book'}]);break}const a=m[0];S.flow={mode:'resched',aid:a.id,spec:specOf(a.slot),skip:0};S.flow.remind=false;
+  const sl=SYS.search(S.flow.spec,0).slice(0,3);bot(tr('yourAppt',{doc:DOCS[S.flow.spec].doc,slot:slotLabel(a.slot)}),sl.map(id=>({label:slotLabel(id),act:'slot:'+id})).concat([{label:tr('other'),act:'more:'+S.flow.spec}]));break}
+ case'timings':log('hospital_info','Knowledge base: timings_location');bot(tr('timingsA'),menuChips().slice(0,1));upd('Resolved by AI','Timings and location','Answered OPD timings and directions.');break;
+ case'insurance':log('hospital_info','Knowledge base: insurance_cashless');bot(tr('insuranceA'),[{label:tr('book'),act:'book'},{label:tr('human'),act:'human'}]);upd('AI handling','Insurance and cashless','Asked about cashless cover. Shared the policy; may need a counsellor.');break;
+ case'reports':log('hospital_info','Knowledge base: reports_bills');bot(tr('reportsA'),[{label:tr('human'),act:'human'}]);break;
+ case'human':SYS.handoff('Patient asked for a person',summarise(),false);bot(tr('handoff'));break;
+ case'emergency':SYS.handoff('Possible emergency',summarise(),true);bot(tr('emergency'));break;
+ case'c1':S.flow.remind=false;log('confirm_attendance','HIS PATCH /appointments · patient confirmed');bot(tr('seeYou'));upd('Resolved by AI','Reminder confirmed','Patient confirmed the visit from the reminder.');break;
+ case'stop':log('consent','Consent store: reminders opted out · DPDP log written');bot(tr('stopA'));upd('Resolved by AI','Opted out of reminders','Patient replied STOP. Consent updated.');break;
+ }
+}
+function showSlots(){const sp=S.flow.spec,sl=freeSlots(sp,S.flow.skip||0,3);log('search_slots',`HIS GET /slots?speciality=${sp} → showing ${sl.length}`);
+ if(!sl.length){S.flow.skip=0;return showSlots()}
+ bot(tr('slotsFor',{doc:DOCS[sp].doc}),sl.map(id=>({label:slotLabel(id),act:'slot:'+id})).concat([{label:tr('other'),act:'more:'+sp}]))}
+function summarise(){const pts=S.chat.filter(m=>m.who==='pat').slice(-3).map(m=>'"'+m.text+'"');const a=SYS.mine()[0];
+ return `Priya Deshmukh, ${LN[S.lang]}. ${pts.length?'Said: '+pts.join(' · ')+'. ':''}${a?'Upcoming: '+DOCS[specOf(a.slot)].doc+', '+slotLabel(a.slot)+'.':'No upcoming appointment.'}`}
+
+// scripted reply
+function scripted(text){const a=detect(text);if(a){S.misses=0;act(a)}else{S.misses++;if(S.misses>=2){S.misses=0;act('human')}else bot(tr('fallback'),menuChips())}}
+
+// live AI
+let sample=null,busy=false,noLive=false;
+const TOOLS=[
+ {name:'search_slots',description:'Find free OPD slots for a speciality. Returns up to 4 slots with slot_id and label. Use skip=4 for more.',inputSchema:{type:'object',properties:{speciality:{type:'string',enum:Object.keys(DOCS)},skip:{type:'integer'}},required:['speciality']},
+  execute:i=>({doctor:DOCS[i.speciality]?.doc,slots:SYS.search(i.speciality,i.skip||0).map(id=>({slot_id:id,label:slotLabel(id)}))})},
+ {name:'book_appointment',description:'Book a confirmed slot for the patient. Only after the patient chose this exact slot.',inputSchema:{type:'object',properties:{slot_id:{type:'string'}},required:['slot_id']},
+  execute:i=>{const r=SYS.book(i.slot_id);return r.error?r:{appointment_id:r.id,doctor:DOCS[specOf(r.slot)].doc,when:slotLabel(r.slot)}}},
+ {name:'get_my_appointments',description:"List the patient's upcoming appointments.",inputSchema:{type:'object',properties:{}},
+  execute:()=>{const m=SYS.mine();log('get_my_appointments',`HIS GET /appointments?phone=••210 → ${m.length} upcoming`);return m.map(a=>({appointment_id:a.id,doctor:DOCS[specOf(a.slot)].doc,speciality:specOf(a.slot),when:slotLabel(a.slot)}))}},
+ {name:'reschedule_appointment',description:'Move an appointment to a new free slot the patient chose.',inputSchema:{type:'object',properties:{appointment_id:{type:'string'},new_slot_id:{type:'string'}},required:['appointment_id','new_slot_id']},
+  execute:i=>{const r=SYS.move(i.appointment_id,i.new_slot_id);return r.error?r:{appointment_id:r.id,when:slotLabel(r.slot)}}},
+ {name:'cancel_appointment',description:'Cancel an appointment after the patient confirms.',inputSchema:{type:'object',properties:{appointment_id:{type:'string'}},required:['appointment_id']},execute:i=>SYS.cancel(i.appointment_id)},
+ {name:'hospital_info',description:'Look up hospital facts. Always use this instead of guessing.',inputSchema:{type:'object',properties:{topic:{type:'string',enum:Object.keys(KB)}},required:['topic']},
+  execute:i=>{log('hospital_info','Knowledge base: '+i.topic);return{answer:KB[i.topic]||'Not found; hand off.'}}},
+ {name:'handoff_to_team',description:'Hand the conversation to the human patient care team with a summary so the patient need not repeat themselves.',inputSchema:{type:'object',properties:{reason:{type:'string'},summary:{type:'string'},urgent:{type:'boolean'}},required:['reason','summary']},
+  execute:i=>SYS.handoff(i.reason,i.summary,!!i.urgent)}
+];
+function sysPrompt(){const d=new Date();return `You are the WhatsApp assistant of Kaveri Orthopaedic Hospital, a fictional specialist orthopaedic hospital in Bengaluru used in a product demo. You are chatting with Priya Deshmukh, a registered patient verified by her phone number.
+Rules:
+- Reply in the language and script the patient last used (English, Hindi, Marathi or Kannada; Hinglish gets Hinglish). Her preferred language setting is ${LN[S.lang]}.
+- WhatsApp style: 1 to 4 short lines, plain text, no markdown, no headings, no tables.
+- Use tools for every slot, booking, appointment or hospital fact. Never invent doctors, times, prices or policies. Doctors: ${Object.entries(DOCS).map(([k,v])=>k+' = '+v.doc).join('; ')}.
+- Offer at most 3 slots at a time. Book or reschedule only after the patient picks an exact slot; then confirm with the reference number.
+- Never diagnose, suggest medicines or interpret reports. For clinical questions offer a consultation, or hand off.
+- Emergency signs (bad fall or injury, can't move a limb, heavy bleeding, sudden numbness or loss of bladder control): tell them to call 108 or come to the 24x7 Emergency now, and call handoff_to_team with urgent=true.
+- Hand off when she asks for a person, is upset, raises a billing dispute, or you can't help after two tries. Say the team will reply here within 10 minutes and she won't need to repeat herself.
+- If she replies STOP, confirm she won't get reminders.
+Today is ${d.toDateString()}.`}
+function forModel(){const arr=[{role:'user',content:sysPrompt()+'\n\n--- Conversation starts ---'}];
+ for(const m of S.chat){if(m.who==='sys')continue;const role=m.who==='pat'?'user':'assistant';const c=(m.who==='agent'?'[Patient care team] ':'')+m.text;
+  const last=arr[arr.length-1];if(last.role===role)last.content+='\n'+c;else arr.push({role,content:c})}
+ return arr}
+async function liveReply(){busy=true;renderChat();const msg={who:'bot',text:'',t:now()};let shown=false;
+ try{const r=await sample(forModel(),{cache:false,tools:TOOLS,onText:({text})=>{if(!shown){S.chat.push(msg);shown=true}msg.text=text;renderChat()}});
+  if(!shown)S.chat.push(msg);msg.text=(r.text||'').trim()||'…';
+  const it=liveItem();if(it.status==='AI handling'&&it.intent==='New conversation'){it.intent='Chatting with AI';}
+ }catch(e){if(shown)S.chat.splice(S.chat.indexOf(msg),1);push('sys',e&&e.code==='not_granted'?'Live AI is not available here. Switched to scripted mode.':'Live AI did not answer ('+(e&&e.code||'error')+'). Answered in scripted mode.');if(e&&e.code==='not_granted')setMode('script');scripted(S.chat.filter(m=>m.who==='pat').at(-1)?.text||'')}
+ busy=false;renderChat();renderInbox();renderDash()}
+
+function patientSays(text){if(!text.trim()||busy)return;push('pat',text);liveItem();renderInbox();if(S.mode==='live'&&sample)liveReply();else scripted(text)}
+function chip(c){if(busy)return;push('pat',c.label);liveItem();renderInbox();
+ if(S.mode==='live'&&sample)liveReply();else act(c.act)}
+
+// simulations
+const SIMS=[
+ {k:'missed',t:'Missed call becomes a chat',d:'Contact centre is busy, so the patient gets a WhatsApp within a minute instead of calling again.',run(){log('missed_call','Contact-centre webhook: abandoned call from ••210 after 94 s in queue');S.sess.outbound++;const it=liveItem();it.ch='Missed call → WhatsApp';it.intent='Missed call recovery';renderInbox();bot(tr('missed'),menuChips())}},
+ {k:'web',t:'Website enquiry, instant reply',d:'A form fill no longer waits in a sheet. The assistant replies in seconds with real slots.',run(){log('lead_capture','Website form webhook: knee pain enquiry · source=google-ads/knee-replacement');S.sess.outbound++;const it=liveItem();it.ch='Website form → WhatsApp';it.intent='Knee pain enquiry';renderInbox();S.flow={mode:'book',pending:'spec:knee'};bot(tr('web'),[{label:tr('showSlots'),act:'spec:knee'},{label:tr('human'),act:'human'}])}},
+ {k:'remind',t:'Reminder that cuts no-shows',d:'A day-before reminder. Replying 2 reschedules without a call.',run(){const a=SYS.mine()[0];if(!a){bot(tr('noAppt'),[{label:tr('book'),act:'book'}]);return}log('reminder_job','Scheduler: day-before reminder · template approved · consent ✓');S.sess.outbound++;S.flow={remind:true};bot(tr('remind',{doc:DOCS[specOf(a.slot)].doc,slot:slotLabel(a.slot)}),[{label:tr('c1'),act:'c1'},{label:tr('c2'),act:'resched'}])}},
+ {k:'postop',t:'Past patient comes back',d:'A post-op follow-up nudge to a consented past patient. STOP opts out.',run(){log('journey','Past-patient journey: knee replacement +6 weeks · consent ✓ · opt-out offered');S.sess.outbound++;const it=liveItem();it.ch='Re-engagement → WhatsApp';it.intent='Post-op follow-up';renderInbox();S.flow={mode:'book',pending:'spec:knee'};bot(tr('postop'),[{label:tr('bookIt'),act:'spec:knee'},{label:'STOP',act:'stop'}])}},
+ {k:'reset',t:'Reset demo',d:'Clear the chat and restore sample data.',run(){const l=S.lang,m=S.mode;S=freshState();S.lang=l;S.mode=m;renderAll();bot(tr('greet'),menuChips())}}
+];
+
+// renderers
+function renderChat(){const box=$('msgs');const last=S.chat.length-1;
+ box.innerHTML=S.chat.map((m,i)=>`<div class="m ${m.who}">${m.who==='agent'?'<span class="who">Patient care team · Sneha</span>':''}${esc(m.text)}</div>`+(i===last&&m.chips&&!busy?`<div class="chips">${m.chips.map((c,j)=>`<button data-chip="${j}">${esc(c.label)}</button>`).join('')}</div>`:'')).join('')+(busy?'<div class="typing">typing…</div>':'');
+ box.scrollTop=box.scrollHeight}
+function renderLog(){$('log').innerHTML=S.log.length?S.log.map(l=>`<div><time>${esc(l.t)}</time><span><b>${esc(l.kind)}</b><br><code>${esc(l.detail)}</code></span></div>`).join(''):'<div><time></time><span class="note">Nothing yet. Send a message or start a patient moment.</span></div>'}
+const stCls=s=>s==='Needs agent'?'need':/Booked|Resolved/.test(s)?'done':'';
+const FIL=[['all','All'],['Needs agent','Needs agent'],['AI handling','AI handling'],['done','Booked or resolved']];
+function renderInbox(){const need=S.inbox.filter(i=>i.status==='Needs agent').length;$('inboxBadge').textContent=need||'';
+ $('filters').innerHTML=FIL.map(([k,l])=>`<button data-f="${k}" aria-pressed="${S.filter===k}">${l} (${S.inbox.filter(i=>match(i,k)).length})</button>`).join('');
+ const list=S.inbox.filter(i=>match(i,S.filter));
+ $('items').innerHTML=list.map(i=>`<button class="it" data-id="${i.id}" aria-current="${S.sel===i.id}"><span class="top"><b>${esc(i.name)}</b><span class="st ${stCls(i.status)}">${i.urgent?'Urgent · ':''}${esc(i.status)}</span></span><small>${esc(i.ch)} · ${esc(i.lang)} · ${esc(i.age)}</small><span style="font-size:14px">${esc(i.intent)}</span></button>`).join('')||'<p class="note">Nothing in this view.</p>';
+ const it=S.inbox.find(i=>i.id===S.sel)||S.inbox[0];if(!it){$('det').innerHTML='';return}
+ const trs=it.live?S.chat.filter(m=>m.who!=='sys'):[];
+ $('det').innerHTML=`<h3>${esc(it.name)}</h3><div class="meta"><span>${esc(it.ch)}</span><span>${esc(it.lang)}</span><span>+91 98••• ••${it.live?'210':String(100+S.inbox.indexOf(it)*37).slice(-3)}</span><span class="st ${stCls(it.status)}">${esc(it.status)}</span></div>
+ <div class="sum"><b>AI summary for the agent</b>${esc(it.sum)}</div>
+ ${it.live?`<div class="tr">${trs.length?trs.map(m=>`<div class="m ${m.who}">${esc(m.text)}</div>`).join(''):'<span class="note">No messages yet.</span>'}</div>
+ <form id="agentForm"><input id="agentSay" placeholder="Reply to Priya as the care team" aria-label="Agent reply"><button>Send</button><button type="button" class="btn alt" id="closeBtn">Mark resolved</button></form>`:`<p class="note">Sample enquiry. Start a patient moment, or chat on the Patient tab, to see a live conversation arrive here with its transcript.</p><button class="btn" data-claim="${it.id}">Assign to me</button>`}`}
+function match(i,k){return k==='all'||(k==='done'?/Booked|Resolved/.test(i.status):i.status===k)}
+function renderDash(){const s=S.sess;
+ const K=[['72%','AI containment','Target: routine WhatsApp and voice conversations resolved with no agent'],['45 s','First response, digital leads','Target. Today: hours to next day, from sheets'],['48%','Enquiry → appointment','Sample. Lifted by instant replies and follow-up'],['−35%','Repeat calls','Target, from missed-call recovery and self-serve rescheduling']];
+ $('kpis').innerHTML=K.map(([n,l,d])=>`<div class="k"><div class="l">${l}</div><div class="n">${n}</div><div class="d">${d}</div></div>`).join('');
+ const F=[['Enquiries',4820],['Responded',4580],['Appointment booked',2310+s.booked],['Visited',1960],['Surgery advised',410],['Surgery scheduled',255]];
+ $('funnel').innerHTML=F.map(([l,v],i)=>{const w=Math.max(2,v/F[0][1]*100);const drop=i?Math.round((1-v/F[i-1][1])*100):0;return`${i&&drop>10?`<div class="drop">−${drop}% from previous stage</div>`:''}<div class="row"><span>${l}</span><span class="track"><span class="fill" style="width:${w}%;display:block"></span></span><span class="v">${v.toLocaleString('en-IN')}</span></div>`}).join('');
+ const C=[['Phone',2650],['WhatsApp',610],['Website',540],['Google',470],['Meta',380],['Health camps',170]];
+ $('chan').innerHTML=C.map(([l,v])=>`<div class="row"><span>${l}</span><span class="track"><span class="fill" style="width:${v/C[0][1]*100}%;display:block;background:${l==='Phone'?'var(--acc)':'var(--teal)'}"></span></span><span class="v">${v.toLocaleString('en-IN')}</span></div>`).join('');
+ $('sess').innerHTML=[['Conversations',s.convos],['Booked by AI',s.booked],['Rescheduled by AI',s.moved],['Proactive messages',s.outbound],['Handed to team',s.handoff]].map(([l,v])=>`<span>${l} <b>${v}</b></span>`).join('');
+ const P=[['Phase 1 · Capture and respond','Weeks 0–8',['WhatsApp assistant in English, Hindi and Marathi','Missed-call and web-lead auto-reply','Unified inbox replaces lead sheets','Booking requests confirmed by agents (no HIS write yet)'],'Depends on: WhatsApp Business API number, template approval, lead-form webhooks.'],
+  ['Phase 2 · Book and deflect','Months 2–4',['HIS slot read and booking write via adapter','Voice AI for reschedules and FAQs on the IVR','Day-before reminders and self-serve changes'],'Depends on: HIS vendor API access, contact-centre integration, IT bandwidth.'],
+  ['Phase 3 · Nurture and prove','Months 4–6',['Past-patient journeys with consent capture','Surgery-advised nurture and counsellor handoff','Source-to-surgery attribution for marketing'],'Depends on: consent records (DPDP), clean patient data, clinical sign-off on content.']];
+ $('phases').innerHTML=P.map(([h,w,l,d])=>`<div class="phase"><h3>${h}</h3><div class="w">${w}</div><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul><p>${d}</p></div>`).join('')}
+function renderSims(){$('sims').innerHTML=SIMS.map(s=>`<button data-sim="${s.k}"><b>${s.t}</b><span>${s.d}</span></button>`).join('')}
+function renderControls(){document.querySelectorAll('#langSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===S.lang));document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+ $('modeNote').textContent=noLive?'This version runs the scripted flows, which work the same way every time. A live AI version runs the same tools with free-form conversation.':S.mode==='live'?'Live AI: Claude answers free text in any of the three languages and calls the hospital tools you see under Behind the scenes.':'Scripted mode follows fixed flows and works anywhere. Switch to Live AI for free-form conversation.'}
+function renderAll(){renderControls();renderChat();renderLog();renderInbox();renderDash()}
+function setMode(m){S.mode=m;renderControls()}
+
+// events
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.tab));if(location.hash!=='#'+b.dataset.tab)history.replaceState(null,'','#'+b.dataset.tab)});
+$('langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;S.lang=b.dataset.lang;renderControls();const last=S.chat.at(-1);if(!last||last.who!=='bot'||S.chat.length<=1){S.chat=S.chat.length<=1?[]:S.chat;bot(tr('greet'),menuChips())}else if(last.chips&&last.chips.every(c=>T[c.act])){last.chips=menuChips();renderChat()}const it=S.inbox.find(i=>i.id==='live');if(it){it.lang=LN[S.lang];renderInbox()}});
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;if(b.dataset.mode==='live'&&!sample){$('modeNote').textContent=sampleTried?'Live AI is not available in this view. Scripted mode still shows every flow.':'Connecting to Live AI…';return}setMode(b.dataset.mode)});
+$('compose').addEventListener('submit',e=>{e.preventDefault();const v=$('say').value;$('say').value='';patientSays(v)});
+$('msgs').addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(!b)return;const m=S.chat.at(-1);if(m&&m.chips)chip(m.chips[+b.dataset.chip])});
+$('sims').addEventListener('click',e=>{const b=e.target.closest('[data-sim]');if(!b||busy)return;SIMS.find(s=>s.k===b.dataset.sim).run()});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.filter=b.dataset.f;renderInbox()});
+$('items').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;S.sel=b.dataset.id;renderInbox()});
+$('det').addEventListener('submit',e=>{e.preventDefault();const v=$('agentSay').value.trim();if(!v)return;push('agent',v);log('agent_reply','Care team replied in the same WhatsApp thread');const it=liveItem();it.status='Agent replied';it.urgent=false;renderInbox()});
+$('det').addEventListener('click',e=>{if(e.target.id==='closeBtn'){const it=liveItem();it.status='Resolved by AI'===it.status?it.status:'Resolved';log('inbox','Conversation marked resolved');renderInbox()}const c=e.target.closest('[data-claim]');if(c){const it=S.inbox.find(i=>i.id===c.dataset.claim);it.status='Agent replied';it.sum+=' Assigned to Sneha.';renderInbox()}});
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);const b=document.querySelector(`nav [data-tab="${t}"]`);if(b)b.click()});
+
+// boot
+let sampleTried=false;
+function start(d){if(d&&d.S&&Array.isArray(d.S.chat))S=d.S;renderSims();renderAll();if(!S.chat.length)bot(tr('greet'),menuChips());const t=location.hash.slice(1);const b=document.querySelector(`nav [data-tab="${t}"]`);if(b)b.click()}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+(async()=>{try{sample=await window.claude?.use?.('sample')}catch(e){sample=null}sampleTried=true;if(sample){$('liveBtn').title='Live AI ready';if(S.mode==='script'&&!S.chat.some(m=>m.who==='pat'))setMode('live')}else{noLive=true;$('modeSeg').hidden=true;if(S.mode==='live')S.mode='script'}renderControls()})();
+}
+</script>
+</body>
+</html>
