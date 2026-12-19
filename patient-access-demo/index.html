@@ -311,10 +311,10 @@ function detect(t){
  if(has(['ತುರ್ತು','ಅಪಘಾತ','ರಕ್ತ','emergency','bleeding','accident','fell','fall ',"can't move",'cannot move','unconscious','इमरजेंसी','दुर्घटना','खून','अपघात','आपत्कालीन','रक्त']))return'emergency';
  if(has(['ಸಿಬ್ಬಂದಿ','ಮಾತನಾಡ','ವ್ಯಕ್ತಿ','ಯಾರಾದರೂ','human','agent','person','people','someone','somebody','anyone','staff','operator','executive','representative','call me','call back','callback','talk','speak','व्यक्ति','किसी से','बात कर','व्यक्ती','कोणाशी','बोलायच']))return'human';
  if(has(['ಬದಲಿಸ','ರದ್ದು','ಮುಂದೂಡ','reschedul','change','postpone','shift','move','cancel','बदल','रद्द','पुढे ढकल']))return'resched';
+ if(has(['ವಿಮೆ','ಕ್ಯಾಶ್','insurance','cashless','tpa','mediclaim','claim','cost','price','how much','charges','fee','rate','कितना','किती','ಎಷ್ಟು','बीमा','विमा','कैशलेस','कॅशलेस','खर्च']))return'insurance';
  let sp=null;for(const[k,ws]of Object.entries({knee:['ಮೊಣಕಾಲ','ಸೊಂಟ','knee','hip','joint','घुटन','गुडघ','कूल्ह','खुबा','सांधे'],spine:['ಬೆನ್ನು','ಕುತ್ತಿಗೆ','back','spine','neck','कमर','रीढ़','पाठ','मणक','गर्दन'],sports:['ಕ್ರೀಡ','sport','ligament','acl','menisc','खेल','खेळ'],shoulder:['ಭುಜ','ಮೊಣಕೈ','shoulder','elbow','कंध','कोहनी','खांद','कोपर'],paeds:['ಮಗು','ಮಕ್ಕಳ','child','kid','son','daughter','बच्च','मुल'],physio:['ಫಿಸಿಯೋ','physio','rehab','फिज़ियो','फिजिओ']}))if(has(ws)){sp=k;break}
  if(sp)return'spec:'+sp;
  if(has(['ಅಪಾಯಿಂಟ್','ಬುಕ್','ವೈದ್ಯ','ಹೌದು','book','appointment','appoint','consult','doctor','slot','yes','अपॉइंटमेंट','बुक','डॉक्टर','भेट','दिखाना','हाँ']))return S.flow.pending||'book';
- if(has(['ವಿಮೆ','ಕ್ಯಾಶ್','insurance','cashless','tpa','mediclaim','claim','cost','price','बीमा','विमा','कैशलेस','कॅशलेस','खर्च']))return'insurance';
  if(has(['ವರದಿ','ಬಿಲ್','report','bill','invoice','रिपोर्ट','बिल']))return'reports';
  if(has(['ವಿಳಾಸ','ಎಲ್ಲಿ','ಸಮಯ ಮತ್ತು','timing','open','address','location','where','parking','direction','समय','पता','वेळ','पत्ता','कहाँ','कुठे']))return'timings';
  if(/^\s*(hi|hello|hey|namaste)\b/.test(t.toLowerCase())||has(['ನಮಸ್ಕಾರ','नमस्ते','नमस्कार']))return'menu';
@@ -445,7 +445,7 @@ function setMode(m){S.mode=m;renderControls()}
 
 // events
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.tab));if(location.hash!=='#'+b.dataset.tab)history.replaceState(null,'','#'+b.dataset.tab)});
-$('langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;S.lang=b.dataset.lang;renderControls();const last=S.chat.at(-1);if(!last||last.who!=='bot'||S.chat.length<=1){S.chat=S.chat.length<=1?[]:S.chat;bot(tr('greet'),menuChips())}else if(last.chips&&last.chips.every(c=>T[c.act])){last.chips=menuChips();renderChat()}const it=S.inbox.find(i=>i.id==='live');if(it){it.lang=LN[S.lang];renderInbox()}});
+$('langSeg').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;S.lang=b.dataset.lang;renderControls();const last=S.chat.at(-1);if(!last||last.who!=='bot'||S.chat.length<=1){S.chat=S.chat.length<=1?[]:S.chat;bot(tr('greet'),menuChips())}else if(last.chips&&last.chips.every(c=>T[c.act])){last.chips=menuChips();renderChat()}else{bot(tr('greet'),menuChips())}const it=S.inbox.find(i=>i.id==='live');if(it){it.lang=LN[S.lang];renderInbox()}});
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;if(b.dataset.mode==='live'&&!sample){$('modeNote').textContent=sampleTried?'Live AI is not available in this view. Scripted mode still shows every flow.':'Connecting to Live AI…';return}setMode(b.dataset.mode)});
 $('compose').addEventListener('submit',e=>{e.preventDefault();const v=$('say').value;$('say').value='';patientSays(v)});
 $('msgs').addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(!b)return;const m=S.chat.at(-1);if(m&&m.chips)chip(m.chips[+b.dataset.chip])});
