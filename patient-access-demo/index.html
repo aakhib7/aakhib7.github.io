@@ -167,7 +167,16 @@ form.compose button{border:0;background:var(--acc);color:#fff;border-radius:999p
 .live b{color:var(--acc)}
 .phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:20px}
 .phase{border-top:6px solid var(--teal);background:var(--card);border-radius:0 0 16px 16px;padding:14px 16px;border-inline:1px solid var(--line);border-bottom:1px solid var(--line)}
-.phase:nth-child(2){border-top-color:#3c9a8f}.phase:nth-child(3){border-top-color:var(--acc)}
+.phase:nth-child(1){border-top-color:#9fbcbc}.phase:nth-child(3){border-top-color:#3c9a8f}.phase:nth-child(4){border-top-color:var(--acc)}
+.cost{margin-top:20px}.cost h2{font-size:22px}
+.crow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}
+.crow:last-of-type{border-bottom:0}
+.crow b{font-size:15px}.crow label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.crow input{width:100%;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.crow .out{font:800 22px/1.2 "Red Hat Display",system-ui,sans-serif;color:var(--acc)}
+.crow .out small{display:block;font:500 13px "Red Hat Text",system-ui,sans-serif;color:var(--mute)}
+.ctot{margin-top:12px;font-size:16px}.ctot b{color:var(--acc);font-size:20px}
+@media(max-width:700px){.crow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.crow b{grid-column:1/-1}}
 .phase h3{font-size:18px}.phase .w{font-size:13px;color:var(--mute);margin:2px 0 8px}
 .phase ul{margin:0;padding-left:18px;font-size:14px}.phase p{font-size:13px;margin:8px 0 0}
 </style>
@@ -181,6 +190,15 @@ form.compose button{border:0;background:var(--acc);color:#fff;border-radius:999p
       <div class="panel"><h2>Enquiries by channel</h2><p class="note">Phone still dominates. The goal is to move routine calls to self-serve.</p><div id="chan"></div>
         <h2 style="margin-top:18px">This demo session</h2><div class="live" id="sess"></div></div>
     </div>
+    <div class="panel cost">
+      <h2>What waiting costs: try your own numbers</h2>
+      <p class="note">Nothing looks broken today, which is why the leak is easy to miss. Type in your own monthly figures. Nothing here is pre-filled, and nothing is saved or sent.</p>
+      <div class="crow"><b>Unanswered calls</b><div><label for="c_mc">Missed calls a month</label><input id="c_mc" type="number" min="0" inputmode="numeric" placeholder="e.g. your call log"></div><div><label for="c_mp">% who would have booked</label><input id="c_mp" type="number" min="0" max="100" inputmode="decimal"></div><div class="out" id="o_m">–<small>consultations lost a month</small></div></div>
+      <div class="crow"><b>Slow online replies</b><div><label for="c_oe">Online enquiries a month</label><input id="c_oe" type="number" min="0" inputmode="numeric"></div><div><label for="c_op">% who book elsewhere first</label><input id="c_op" type="number" min="0" max="100" inputmode="decimal"></div><div class="out" id="o_o">–<small>consultations lost a month</small></div></div>
+      <div class="crow"><b>No-shows</b><div><label for="c_ns">OPD no-shows a month</label><input id="c_ns" type="number" min="0" inputmode="numeric"></div><div><label for="c_nv">Value of a slot (₹)</label><input id="c_nv" type="number" min="0" inputmode="numeric"></div><div class="out" id="o_n">–<small>of empty clinic time a month</small></div></div>
+      <p class="ctot" id="ctot">Fill in a row to see the yearly total.</p>
+    </div>
+    <h2 style="font-size:22px;margin-top:24px">A low-risk path: measure first, then decide</h2>
     <div class="phases" id="phases"></div>
   </div>
 </section>
@@ -432,7 +450,8 @@ function renderDash(){const s=S.sess;
  const C=[['Phone',2650],['WhatsApp',610],['Website',540],['Google',470],['Meta',380],['Health camps',170]];
  $('chan').innerHTML=C.map(([l,v])=>`<div class="row"><span>${l}</span><span class="track"><span class="fill" style="width:${v/C[0][1]*100}%;display:block;background:${l==='Phone'?'var(--acc)':'var(--teal)'}"></span></span><span class="v">${v.toLocaleString('en-IN')}</span></div>`).join('');
  $('sess').innerHTML=[['Conversations',s.convos],['Booked by AI',s.booked],['Rescheduled by AI',s.moved],['Proactive messages',s.outbound],['Handed to team',s.handoff]].map(([l,v])=>`<span>${l} <b>${v}</b></span>`).join('');
- const P=[['Phase 1 · Capture and respond','Weeks 0–8',['WhatsApp assistant in English, Hindi and Marathi','Missed-call and web-lead auto-reply','Unified inbox replaces lead sheets','Consent captured at every first contact','Agents confirm bookings by hand (no HIS write yet)'],'Depends on: real-time missed-call events from the contact-centre platform, WhatsApp Business API number and templates, lead-form webhooks.'],
+ const P=[['Start · Two-week assessment','Weeks 1–2, before any commitment',['Measure missed calls, repeat calls, reply times and no-shows','Build the request taxonomy','Readout to leadership, then you decide on the pilot'],'Needs: a sponsor, two weeks of call logs and lead sheets. Your systems don\u2019t change.'],
+  ['Phase 1 · Capture and respond','Weeks 0–8',['WhatsApp assistant in English, Hindi and Marathi','Missed-call and web-lead auto-reply','Unified inbox replaces lead sheets','Consent captured at every first contact','Agents confirm bookings by hand (no HIS write yet)'],'Depends on: real-time missed-call events from the contact-centre platform, WhatsApp Business API number and templates, lead-form webhooks.'],
   ['Phase 2 · Book and deflect','Starts at Gate 1 · expected month 3',['HIS slot read and booking write via adapter','Voice AI for reschedules and FAQs on the IVR','Day-before reminders and self-serve changes'],'Depends on: HIS vendor API access, contact-centre integration, IT bandwidth.'],
   ['Phase 3 · Nurture and prove','Starts at Gate 2 · expected month 5',['Conversive Journeys for past patients','Surgery-advised nurture and counsellor handoff','Preference centre and source-to-surgery attribution'],'Depends on: consent collected since Phase 1, clean patient data, clinical sign-off on content.']];
  $('phases').innerHTML=P.map(([h,w,l,d])=>`<div class="phase"><h3>${h}</h3><div class="w">${w}</div><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul><p>${d}</p></div>`).join('')}
@@ -441,6 +460,17 @@ function renderControls(){document.querySelectorAll('#langSeg button').forEach(b
  $('modeNote').textContent=noLive?'This version runs the scripted flows, which work the same way every time. A live AI version runs the same tools with free-form conversation.':S.mode==='live'?'Live AI: Claude answers free text in any of the three languages and calls the hospital tools you see under Behind the scenes.':'Scripted mode follows fixed flows and works anywhere. Switch to Live AI for free-form conversation.'}
 function renderAll(){renderControls();renderChat();renderLog();renderInbox();renderDash()}
 function setMode(m){S.mode=m;renderControls()}
+
+// cost-of-waiting calculator
+function calc(){const v=id=>{const x=parseFloat($(id).value);return isFinite(x)&&x>=0?x:null};
+ const fmt=n=>Math.round(n).toLocaleString('en-IN');let yc=0,yr=0,any=false;
+ const m=v('c_mc'),mp=v('c_mp'),o=v('c_oe'),op=v('c_op'),n=v('c_ns'),nv=v('c_nv');
+ const set=(id,t)=>{const e=$(id);e.firstChild.textContent=t};
+ if(m!==null&&mp!==null){const r=m*mp/100;set('o_m',fmt(r));yc+=r;any=true}else set('o_m','–');
+ if(o!==null&&op!==null){const r=o*op/100;set('o_o',fmt(r));yc+=r;any=true}else set('o_o','–');
+ if(n!==null&&nv!==null){const r=n*nv;set('o_n','₹'+fmt(r));yr+=r;any=true}else set('o_n','–');
+ $('ctot').innerHTML=any?`Over a year: <b>${esc(fmt(yc*12))}</b> lost consultations${yr?` and <b>₹${esc(fmt(yr*12))}</b> of empty clinic time`:''}. Every lost consultation can also be a lost surgery.`:'Fill in a row to see the yearly total.'}
+['c_mc','c_mp','c_oe','c_op','c_ns','c_nv'].forEach(id=>$(id).addEventListener('input',calc));
 
 // events
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.tab));if(location.hash!=='#'+b.dataset.tab)history.replaceState(null,'','#'+b.dataset.tab)});
