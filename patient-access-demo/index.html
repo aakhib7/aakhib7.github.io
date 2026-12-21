@@ -96,7 +96,7 @@ form.compose button{border:0;background:var(--acc);color:#fff;border-radius:999p
         </div>
       </div>
       <div class="phone">
-        <div class="ph"><div class="av">KO</div><div><b>Kaveri Ortho · Patient care</b><small id="phSub">WhatsApp · replies instantly</small></div></div>
+        <div class="ph"><div class="av">RO</div><div><b>Riverside Ortho · Patient care</b><small id="phSub">WhatsApp · replies instantly</small></div></div>
         <div class="msgs" id="msgs" aria-live="polite"></div>
         <form class="compose" id="compose"><input id="say" autocomplete="off" placeholder="Type a message" aria-label="Message"><button>Send</button></form>
       </div>
@@ -201,7 +201,7 @@ const DOCS={
  physio:{doc:'Rehab unit (physiotherapy)',times:['08:00','09:00','17:00','18:00']}
 };
 const T={
- greet:{en:"Namaste! I'm the Kaveri Ortho assistant. How can I help you today?",hi:"नमस्ते! मैं कावेरी ऑर्थो की सहायक हूँ। आज मैं आपकी कैसे मदद कर सकती हूँ?",mr:"नमस्कार! मी कावेरी ऑर्थोची सहाय्यक आहे. आज मी तुम्हाला कशी मदत करू?",kn:"ನಮಸ್ಕಾರ! ನಾನು ಕಾವೇರಿ ಆರ್ಥೋ ಸಹಾಯಕಿ. ಇಂದು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?"},
+ greet:{en:"Namaste! I'm the Riverside Ortho assistant. How can I help you today?",hi:"नमस्ते! मैं रिवरसाइड ऑर्थो की सहायक हूँ। आज मैं आपकी कैसे मदद कर सकती हूँ?",mr:"नमस्कार! मी रिव्हरसाइड ऑर्थोची सहाय्यक आहे. आज मी तुम्हाला कशी मदत करू?",kn:"ನಮಸ್ಕಾರ! ನಾನು ರಿವರ್‌ಸೈಡ್ ಆರ್ಥೋ ಸಹಾಯಕಿ. ಇಂದು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?"},
  book:{en:"Book appointment",hi:"अपॉइंटमेंट बुक करें",mr:"अपॉइंटमेंट बुक करा",kn:"ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ"},
  resched:{en:"Change my appointment",hi:"मेरी अपॉइंटमेंट बदलें",mr:"माझी अपॉइंटमेंट बदला",kn:"ನನ್ನ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬದಲಿಸಿ"},
  timings:{en:"Timings & location",hi:"समय और पता",mr:"वेळ आणि पत्ता",kn:"ಸಮಯ ಮತ್ತು ವಿಳಾಸ"},
@@ -230,7 +230,7 @@ const T={
  handoff:{en:"Connecting you to our patient care team. Someone will reply right here within 10 minutes (9 am–8 pm), and you won't need to repeat yourself.",hi:"आपको हमारी पेशेंट केयर टीम से जोड़ रही हूँ। 10 मिनट में कोई यहीं जवाब देगा (सुबह 9 से रात 8), आपको बात दोहरानी नहीं पड़ेगी।",mr:"तुम्हाला आमच्या पेशंट केअर टीमशी जोडत आहे. 10 मिनिटांत कोणीतरी इथेच उत्तर देईल (सकाळी 9 ते रात्री 8), तुम्हाला पुन्हा सांगावे लागणार नाही.",kn:"ನಿಮ್ಮನ್ನು ನಮ್ಮ ರೋಗಿ ಆರೈಕೆ ತಂಡಕ್ಕೆ ಸಂಪರ್ಕಿಸುತ್ತಿದ್ದೇನೆ. 10 ನಿಮಿಷಗಳಲ್ಲಿ ಯಾರಾದರೂ ಇಲ್ಲೇ ಉತ್ತರಿಸುತ್ತಾರೆ (ಬೆಳಿಗ್ಗೆ 9 ರಿಂದ ರಾತ್ರಿ 8). ನೀವು ಮತ್ತೆ ಹೇಳಬೇಕಾಗಿಲ್ಲ."},
  fallback:{en:"Sorry, I didn't get that. Pick an option or say it another way.",hi:"माफ़ कीजिए, मैं समझ नहीं पाई। कोई विकल्प चुनें या दूसरे शब्दों में लिखें।",mr:"माफ करा, मला समजले नाही. पर्याय निवडा किंवा वेगळ्या शब्दांत लिहा.",kn:"ಕ್ಷಮಿಸಿ, ನನಗೆ ಅರ್ಥವಾಗಲಿಲ್ಲ. ಒಂದು ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ ಅಥವಾ ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಬರೆಯಿರಿ."},
  emergency:{en:"If this is an emergency (a bad fall or injury, can't move a limb, heavy bleeding), please call our 24x7 Emergency line on 020 0000 1066 (demo number), or 108 if you can't get through, or come straight to the Emergency department. I'm alerting our team as well.",hi:"अगर यह इमरजेंसी है (गंभीर चोट, हाथ-पैर हिल नहीं रहा, ज़्यादा खून), तो तुरंत हमारी 24x7 इमरजेंसी लाइन 020 0000 1066 (डेमो नंबर) पर कॉल करें, न लगे तो 108 पर, या सीधे इमरजेंसी विभाग में आएँ। मैं टीम को भी सूचित कर रही हूँ।",mr:"हे आपत्कालीन असेल (गंभीर दुखापत, हात-पाय हलत नाही, जास्त रक्तस्राव), तर लगेच आमच्या 24x7 आपत्कालीन लाइनवर 020 0000 1066 (डेमो क्रमांक) कॉल करा, न लागल्यास 108 ला, किंवा थेट आपत्कालीन विभागात या. मी टीमलाही कळवत आहे.",kn:"ಇದು ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಾಗಿದ್ದರೆ (ಗಂಭೀರ ಗಾಯ, ಕೈ-ಕಾಲು ಅಲುಗಾಡಿಸಲು ಆಗದಿರುವುದು, ಹೆಚ್ಚು ರಕ್ತಸ್ರಾವ), ತಕ್ಷಣ ನಮ್ಮ 24x7 ತುರ್ತು ಲೈನ್ 020 0000 1066 (ಡೆಮೊ ಸಂಖ್ಯೆ) ಗೆ ಕರೆ ಮಾಡಿ, ಸಿಗದಿದ್ದರೆ 108 ಗೆ, ಅಥವಾ ನೇರವಾಗಿ ತುರ್ತು ವಿಭಾಗಕ್ಕೆ ಬನ್ನಿ. ನಾನು ತಂಡಕ್ಕೂ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ."},
- missed:{en:"Hi Priya, we missed your call to Kaveri Ortho a moment ago. Sorry about that. I can help right here:",hi:"नमस्ते प्रिया, अभी आपकी कॉल छूट गई, माफ़ कीजिए। मैं यहीं मदद कर सकती हूँ:",mr:"नमस्कार प्रिया, आत्ता तुमचा कॉल घेता आला नाही, माफ करा. मी इथेच मदत करू शकते:",kn:"ನಮಸ್ಕಾರ ಪ್ರಿಯಾ, ಈಗಷ್ಟೇ ನಿಮ್ಮ ಕರೆ ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ, ಕ್ಷಮಿಸಿ. ನಾನು ಇಲ್ಲೇ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ:"},
+ missed:{en:"Hi Priya, we missed your call to Riverside Ortho a moment ago. Sorry about that. I can help right here:",hi:"नमस्ते प्रिया, अभी आपकी कॉल छूट गई, माफ़ कीजिए। मैं यहीं मदद कर सकती हूँ:",mr:"नमस्कार प्रिया, आत्ता तुमचा कॉल घेता आला नाही, माफ करा. मी इथेच मदत करू शकते:",kn:"ನಮಸ್ಕಾರ ಪ್ರಿಯಾ, ಈಗಷ್ಟೇ ನಿಮ್ಮ ಕರೆ ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ, ಕ್ಷಮಿಸಿ. ನಾನು ಇಲ್ಲೇ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ:"},
  web:{en:"Hi Priya, thanks for your enquiry on our website about knee pain. Would you like the next free slots with our knee specialist?",hi:"नमस्ते प्रिया, घुटने के दर्द के बारे में वेबसाइट पर पूछताछ के लिए धन्यवाद। क्या आप हमारे घुटना विशेषज्ञ के अगले खाली समय देखना चाहेंगी?",mr:"नमस्कार प्रिया, गुडघेदुखीबद्दल वेबसाइटवर चौकशी केल्याबद्दल धन्यवाद. आमच्या गुडघा तज्ञांच्या पुढील मोकळ्या वेळा पाहायच्या का?",kn:"ನಮಸ್ಕಾರ ಪ್ರಿಯಾ, ಮೊಣಕಾಲು ನೋವಿನ ಬಗ್ಗೆ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ವಿಚಾರಿಸಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ನಮ್ಮ ಮೊಣಕಾಲು ತಜ್ಞರ ಮುಂದಿನ ಲಭ್ಯ ಸಮಯಗಳನ್ನು ನೋಡಬೇಕೇ?"},
  showSlots:{en:"Show slots",hi:"समय दिखाएँ",mr:"वेळा दाखवा",kn:"ಸಮಯಗಳನ್ನು ತೋರಿಸಿ"},
  postop:{en:"Hi Priya, it's been 6 weeks since your knee surgery. Your follow-up review with Dr. Anand Kulkarni is due. Shall I book it? (Reply STOP to opt out of reminders.)",hi:"नमस्ते प्रिया, आपकी घुटने की सर्जरी को 6 हफ़्ते हो गए। डॉ. आनंद कुलकर्णी के साथ फ़ॉलो-अप का समय है। बुक करूँ? (रिमाइंडर बंद करने के लिए STOP लिखें।)",mr:"नमस्कार प्रिया, तुमच्या गुडघ्याच्या शस्त्रक्रियेला 6 आठवडे झाले. डॉ. आनंद कुलकर्णी यांच्याकडे फॉलो-अप तपासणीची वेळ झाली आहे. बुक करू? (आठवणी बंद करण्यासाठी STOP लिहा.)",kn:"ನಮಸ್ಕಾರ ಪ್ರಿಯಾ, ನಿಮ್ಮ ಮೊಣಕಾಲು ಶಸ್ತ್ರಚಿಕಿತ್ಸೆಯಾಗಿ 6 ವಾರಗಳಾಗಿವೆ. ಡಾ. ಆನಂದ್ ಕುಲಕರ್ಣಿ ಅವರೊಂದಿಗೆ ಫಾಲೋ-ಅಪ್ ಪರೀಕ್ಷೆಯ ಸಮಯವಾಗಿದೆ. ಬುಕ್ ಮಾಡಲೇ? (ನೆನಪಿನ ಸಂದೇಶಗಳನ್ನು ನಿಲ್ಲಿಸಲು STOP ಎಂದು ಬರೆಯಿರಿ.)"},
@@ -269,7 +269,7 @@ let S=freshState();
 
 const isFree=id=>!S.taken[id];
 function freeSlots(spec,skip=0,n=3){const o=[];DOCS[spec].times.forEach(()=>{});for(let d=0;d<DAYS.length;d++)for(const t of DOCS[spec].times){const id=spec+'|'+d+'|'+t;if(isFree(id))o.push(id)}return o.slice(skip,skip+n)}
-const ref=()=>'KO-'+Math.floor(1000+Math.random()*9000);
+const ref=()=>'RO-'+Math.floor(1000+Math.random()*9000);
 function log(kind,detail){S.log.unshift({t:now(),kind,detail});S.log=S.log.slice(0,60);renderLog()}
 
 // hospital "systems"
@@ -370,7 +370,7 @@ const TOOLS=[
  {name:'handoff_to_team',description:'Hand the conversation to the human patient care team with a summary so the patient need not repeat themselves.',inputSchema:{type:'object',properties:{reason:{type:'string'},summary:{type:'string'},urgent:{type:'boolean'}},required:['reason','summary']},
   execute:i=>SYS.handoff(i.reason,i.summary,!!i.urgent)}
 ];
-function sysPrompt(){const d=new Date();return `You are the WhatsApp assistant of Kaveri Orthopaedic Hospital, a fictional specialist orthopaedic hospital in Pune used in a product demo. You are chatting with Priya Deshmukh, a registered patient verified by her phone number.
+function sysPrompt(){const d=new Date();return `You are the WhatsApp assistant of Riverside Orthopaedic Hospital, a fictional specialist orthopaedic hospital in Pune used in a product demo. You are chatting with Priya Deshmukh, a registered patient verified by her phone number.
 Rules:
 - Reply in the language and script the patient last used (English, Hindi or Marathi; Hinglish gets Hinglish). Her preferred language setting is ${LN[S.lang]}.
 - WhatsApp style: 1 to 4 short lines, plain text, no markdown, no headings, no tables.
